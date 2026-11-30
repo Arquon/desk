@@ -15,8 +15,8 @@ export function isOutDated(lastFetch: Nullable<TimeStamp>): boolean {
 
 export function getUserId(getState: AppGetState): string {
    const { user } = getState().user;
-   // if (!user) throw "Unauthorized";
-   return user?.id ?? "test";
+   if (!user) throw "Unauthorized";
+   return user.id;
 }
 
 export async function delay(ms: number): Promise<void> {

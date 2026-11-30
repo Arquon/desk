@@ -3,6 +3,7 @@ import { type Nullable } from "@/types/default";
 import { type PayloadAction, createSlice } from "@reduxjs/toolkit";
 import { getCurrentUserData, login, register } from "./actions";
 import { isUserAsyncThunkError } from "@/utils/asyncThunkErrorChecking";
+import { signOutAction } from "../sharedActions";
 
 interface IUserState {
    user: Nullable<IUserData>;
@@ -36,6 +37,9 @@ const userSlice = createSlice({
          .addCase(getCurrentUserData.fulfilled, (state, action) => {
             state.isLoadingUser = false;
             state.user = action.payload;
+         })
+         .addCase(signOutAction, (state) => {
+            state.user = null;
          })
          .addMatcher(isUserAsyncThunkError, (state) => {
             state.isLoadingUser = false;

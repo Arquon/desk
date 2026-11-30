@@ -2,7 +2,7 @@ import { useAppDispatch, useAppSelector } from "@/store/store";
 import tasksActions from "@/store/tasks/actions";
 import { type ITask, type TFilteredTasks } from "@/types/ITask";
 import { type Nullable } from "@/types/default";
-import React, { useState, type FC } from "react";
+import React, { useState, type FC, useMemo } from "react";
 import { ColumnTask } from "./TasksColumn";
 import { PortalModal } from "../portal/PortalModal";
 import { LightSpinner } from "../ui/Spinner";
@@ -16,41 +16,39 @@ export const TasksTable: FC<TasksTableProps> = () => {
    const { statuses } = useAppSelector((state) => state.statuses);
    const dispatch = useAppDispatch();
 
-   const taskStatusesToShow = [...statuses].sort((a, b) => a.order - b.order);
+   const taskStatusesToShow = useMemo(() => [...statuses].sort((a, b) => a.order - b.order), [statuses]);
 
-   const allTasks: TFilteredTasks[] = [];
-
-   statuses.forEach((status, index) => {
-      allTasks[index] = {
+   const allTasks: TFilteredTasks[] = useMemo(() => {
+      const allTasks: TFilteredTasks[] = taskStatusesToShow.map((status) => ({
          id: status.id,
          order: status.order,
          tasks: [],
-      };
-   });
+      }));
 
-   allTasks.sort((a, b) => a.order - b.order);
-
-   for (const task of tasks) {
-      if (task.inHistory) continue;
-      const tasksObject = allTasks.find((filteredTasksObject) => task.statusId === filteredTasksObject.id);
-      if (tasksObject) {
-         tasksObject.tasks.push(task);
-      } else {
-         allTasks[0]?.tasks.push(task);
-      }
-   }
-
-   for (const tasksObject of allTasks) {
-      tasksObject.tasks.sort((a, b) => {
-         if (!a.statusUpdatedAt) {
-            return -1;
-         } else if (!b.statusUpdatedAt) {
-            return 1;
+      for (const task of tasks) {
+         if (task.inHistory) continue;
+         const tasksObject = allTasks.find((filteredTasksObject) => task.statusId === filteredTasksObject.id);
+         if (tasksObject) {
+            tasksObject.tasks.push(task);
+         } else {
+            allTasks[0]?.tasks.push(task);
          }
+      }
 
-         return a.statusUpdatedAt - b.statusUpdatedAt;
-      });
-   }
+      for (const tasksObject of allTasks) {
+         tasksObject.tasks.sort((a, b) => {
+            if (!a.statusUpdatedAt) {
+               return -1;
+            } else if (!b.statusUpdatedAt) {
+               return 1;
+            }
+
+            return a.statusUpdatedAt - b.statusUpdatedAt;
+         });
+      }
+
+      return allTasks;
+   }, [taskStatusesToShow, tasks]);
 
    const [currentTask, setCurrentTask] = useState<Nullable<ITask>>(null);
    const [isLoadingUpdateTaskStatus, setIsLoadingUpdateTaskStatus] = useState(false);

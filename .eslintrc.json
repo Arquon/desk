@@ -3,7 +3,7 @@
       "browser": true,
       "es2021": true
    },
-   "extends": ["standard-with-typescript", "plugin:prettier/recommended"],
+   "extends": ["standard-with-typescript", "plugin:react-hooks/recommended", "plugin:prettier/recommended"],
    "parserOptions": {
       "ecmaVersion": "latest",
       "sourceType": "module",
@@ -25,9 +25,10 @@
             "checksVoidReturn": false
          }
       ],
-      "@typescript-eslint/no-floating-promises": "off",
+      "@typescript-eslint/no-floating-promises": "warn",
       "no-prototype-builtins": "off",
       "max-len": "off",
-      "@typescript-eslint/no-throw-literal": "off"
+      "@typescript-eslint/no-throw-literal": "off",
+      "@typescript-eslint/explicit-function-return-type": "off"
    }
 }

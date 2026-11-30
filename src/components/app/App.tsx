@@ -16,8 +16,8 @@ export const App: React.FC = () => {
       await dispatch(userActions.getCurrentUserData(signal));
    };
 
-   useFetchAbortEffect((signal) => {
-      fetchUserData(signal);
+   useFetchAbortEffect(async (signal) => {
+      await fetchUserData(signal);
    }, []);
 
    const appRoutes = useRoutes(defaultRoutes, locationBackground);

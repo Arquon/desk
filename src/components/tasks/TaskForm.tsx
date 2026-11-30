@@ -2,7 +2,7 @@ import { useForm } from "@/hooks/useForm";
 import { useNetworkErrors } from "@/hooks/useNetworkErrors";
 import { type ITaskFormState } from "@/types/ITask";
 import { type TValidator } from "@/utils/validator/validator";
-import React, { type FormEvent, type FC, type PropsWithChildren } from "react";
+import React, { type FormEvent, type FC, type PropsWithChildren, useState } from "react";
 import { TextField } from "../ui/form/TextField";
 import { DateField } from "../ui/form/DateField";
 import { SelectField } from "../ui/form/SelectField";
@@ -57,13 +57,17 @@ export const TaskForm: FC<PropsWithChildren<TaskFormProps>> = ({ initialData, bu
       validatorConfig,
    });
    const { networkErrors, networkErrorHandler } = useNetworkErrors(data);
+   const [isSubmitting, setIsSubmitting] = useState(false);
 
    const onSubmitHandler = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
       event.preventDefault();
+      setIsSubmitting(true);
       try {
          await onSubmit(data);
       } catch (error) {
          networkErrorHandler(error);
+      } finally {
+         setIsSubmitting(false);
       }
    };
 
@@ -122,13 +126,12 @@ export const TaskForm: FC<PropsWithChildren<TaskFormProps>> = ({ initialData, bu
             label="Срочная задача"
             onChange={(isImportant) => changeHandler({ isImportant })}
             value={data.isImportant}
-            // disabled={readOnly}
-            readOnly={readOnly}
+            disabled={readOnly}
          />
 
          <div className="row">
             <div className="col-md-8 offset-md-2">
-               <Button type="submit" disabled={isError}>
+               <Button type="submit" disabled={isError || isSubmitting}>
                   {buttonText}
                </Button>
             </div>

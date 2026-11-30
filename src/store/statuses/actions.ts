@@ -1,4 +1,3 @@
-import { localStorageService } from "@/services/localStorage.service";
 import { statusesService } from "@/services/statuses.service";
 import { type ITaskStatusFormState, type ITaskStatus } from "@/types/ITaskStatus";
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -7,14 +6,13 @@ import { tasksNetworkErrorsHandler } from "@/utils/networkErrorHandlers";
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { type RootState } from "../store";
 
-const fetchTaskStatuses = createAsyncThunk<ITaskStatus[], { projectId: string; signal?: AbortSignal }, { rejectValue: string }>(
+const fetchTaskStatuses = createAsyncThunk<ITaskStatus[], { projectId: string; signal?: AbortSignal }, { rejectValue: string; state: RootState }>(
    "statuses/fetchStatuses",
-   async function ({ projectId, signal }, { rejectWithValue }) {
+   async function ({ projectId, signal }, { rejectWithValue, getState }) {
       try {
-         // await delay(5000);
-         const { localId } = localStorageService.getCredentials();
-         if (!localId) throw "Unauthorized";
-         const data = await statusesService.fetchProjectStatuses(localId, projectId, signal);
+         const userId = getUserId(getState);
+
+         const data = await statusesService.fetchProjectStatuses(userId, projectId, signal);
          return data;
       } catch (error) {
          const errorString: string = tasksNetworkErrorsHandler(error);

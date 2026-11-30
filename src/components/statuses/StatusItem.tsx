@@ -10,7 +10,7 @@ interface StatusItemProps {
    onDragStart: () => void;
    onDrop: () => void;
    onChange: (status: Partial<ITaskStatus>) => void;
-   updateStatus: () => Promise<void>;
+   updateStatus: (valid: boolean) => Promise<void>;
 }
 
 export const StatusItem: FC<StatusItemProps> = ({ status, statusCount, onDragStart, onDelete, onDrop, onChange: onChangeHandler, updateStatus }) => {

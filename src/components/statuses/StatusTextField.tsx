@@ -8,7 +8,7 @@ import { faPencil, faTrash } from "@fortawesome/free-solid-svg-icons";
 interface StatusTextFieldOwnProps extends ICommonTextInputProps {
    showDeleteButton?: boolean;
    onDelete: () => void;
-   onBlur: () => void;
+   onBlur: (valid: boolean) => void;
 }
 
 type StatusTextFieldProps = StatusTextFieldOwnProps & Omit<ComponentProps<"input">, keyof StatusTextFieldOwnProps>;
@@ -45,7 +45,11 @@ export const StatusTextField: FC<StatusTextFieldProps> = ({
    const onBlurHandler = (): void => {
       if (!inputRef.current) return;
       inputRef.current.disabled = true;
-      onBlur();
+      if (value.trim() === "") {
+         onBlur(false);
+         return;
+      }
+      onBlur(true);
    };
 
    const onDeleteHandler = (): void => {

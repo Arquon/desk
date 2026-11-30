@@ -1,7 +1,7 @@
 import { useForm } from "@/hooks/useForm";
 import { type IProjectFormState } from "@/types/IProject";
 import { type TValidator } from "@/utils/validator/validator";
-import React, { type ChangeEvent, type FC } from "react";
+import React, { useState, type ChangeEvent, type FC } from "react";
 import { TextField } from "../ui/form/TextField";
 import { Button } from "../ui/Button";
 import { useNetworkErrors } from "@/hooks/useNetworkErrors";
@@ -27,13 +27,17 @@ const validatorConfig: TValidator<IProjectFormState> = {
 export const ProjectForm: FC<ProjectFormProps> = ({ initialData, buttonText, onSubmit }) => {
    const { data, changeHandler, errors } = useForm({ initialData: initialData ?? defaultData, validatorConfig });
    const { networkErrors, networkErrorHandler } = useNetworkErrors(data);
+   const [isSubmitting, setIsSubmitting] = useState(false);
 
    const onSubmitHandler = async (event: ChangeEvent<HTMLFormElement>): Promise<void> => {
       event.preventDefault();
+      setIsSubmitting(true);
       try {
          await onSubmit(data);
       } catch (error) {
          networkErrorHandler(error);
+      } finally {
+         setIsSubmitting(false);
       }
    };
 
@@ -49,7 +53,7 @@ export const ProjectForm: FC<ProjectFormProps> = ({ initialData, buttonText, onS
          />
          <div className="row">
             <div className="col-6 offset-md-3">
-               <Button type="submit" disabled={isError}>
+               <Button type="submit" disabled={isError || isSubmitting}>
                   {buttonText}
                </Button>
             </div>

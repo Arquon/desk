@@ -1,4 +1,4 @@
-import { configureStore } from "@reduxjs/toolkit";
+import { configureStore, type Middleware } from "@reduxjs/toolkit";
 import tasksReducer from "./tasks/slice";
 import logger from "redux-logger";
 import { type TypedUseSelectorHook, useDispatch, useSelector } from "react-redux";
@@ -15,9 +15,13 @@ const store = configureStore({
    },
    devTools: process.env.NODE_ENV !== "production",
    middleware: (getDefaultMiddleware) => {
-      const middleware = getDefaultMiddleware();
-      if (process.env.NODE_ENV !== "production") middleware.concat(logger);
-      return middleware;
+      const extraMiddlewares: Middleware[] = [];
+
+      if (process.env.NODE_ENV !== "production") {
+         extraMiddlewares.push(logger);
+      }
+
+      return getDefaultMiddleware().concat(...extraMiddlewares);
    },
 });
 

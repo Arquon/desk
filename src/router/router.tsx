@@ -1,4 +1,4 @@
-import React, { type FC } from "react";
+import React from "react";
 
 import { TasksPage } from "@/pages/TasksPage";
 // import { AdminPage } from "@/pages/AdminPage";
@@ -143,6 +143,10 @@ const modalRoutes: RouteObject[] = [
          },
       ],
    },
+   {
+      path: "*",
+      element: null,
+   },
 ];
 
 interface RoutePathAndBackground {
@@ -174,8 +178,7 @@ export function getModalRouteBackground(path: string): string | undefined {
 
       if (match && modalRoute.baseBackground) {
          const generatedPath = generatePath(modalRoute.baseBackground, {
-            projectId: match.params.projectId ?? null,
-            taskId: match.params.taskId ?? null,
+            ...match.params,
          });
          return generatedPath;
       }

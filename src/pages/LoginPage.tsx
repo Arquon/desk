@@ -43,7 +43,7 @@ export const LoginPageComponent: FC<LoginPageProps> = ({}) => {
    );
 };
 
-export const LoginPage: FC<LoginPageProps> = (props) => (
+export const LoginPage = (props: LoginPageProps) => (
    <WithoutAuth>
       <LoginPageComponent {...props} />
    </WithoutAuth>

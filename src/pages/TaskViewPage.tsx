@@ -5,17 +5,16 @@ import { AlternateButton } from "@/components/ui/Button";
 import { Heading } from "@/components/ui/Heading";
 import { LightSpinner } from "@/components/ui/Spinner";
 import { ModalProvider } from "@/providers/ModalProvider";
-import { AuthRequire } from "@/hoc/AuthRequire";
-import { EProjectsBasicRoutePaths, type IRouteParams } from "@/router/router";
 import { useAppDispatch, useAppSelector } from "@/store/store";
 import tasksActions from "@/store/tasks/actions";
-import { type ITask, type ITaskFormState } from "@/types/ITask";
+import { type ITaskFormState } from "@/types/ITask";
 import { getFormattedDateFromTimeStamp, toastError, toastSuccess } from "@/utils/functions";
 import { unwrapResult } from "@reduxjs/toolkit";
-import React, { useState, type FC, useEffect } from "react";
+import React, { useState, type FC, useCallback, useEffect } from "react";
 import { Navigate, useNavigate, useOutletContext, useParams } from "react-router-dom";
 import { useProject } from "@/providers/ProjectProvider";
-import { type Nullable } from "@/types/default";
+import { AuthRequire } from "@/hoc/AuthRequire";
+import { type IRouteParams, EProjectsBasicRoutePaths } from "@/router/router";
 
 interface TaskViewPageProps {
    taskId: string;
@@ -39,16 +38,17 @@ export const TaskViewComponent: FC<TaskViewPageProps> = ({ taskId }) => {
    const { currentPage } = useOutletContext<ITaskViewOutletContext>();
 
    const isTasksPage = currentPage === ETaskViewPages.tasks;
-   const isHistoryPagePage = currentPage === ETaskViewPages.history;
+   const isHistoryPage = currentPage === ETaskViewPages.history;
 
    const [isLoadingEditTask, setIsLoadingEditTask] = useState(false);
    const [isDeleteModalShow, setIsDeleteModalShow] = useState(false);
    const [isLoadingDeleteTask, setIsLoadingDeleteTask] = useState(false);
-   const [currentTask, setCurrentTask] = useState<Nullable<ITask>>(null);
 
-   const navigateToParentRoute = (): void => {
+   const currentTask = !isLoading && !isError ? tasks.find((task) => task.id === taskId) : undefined;
+
+   const navigateToParentRoute = useCallback(() => {
       navigate("../");
-   };
+   }, [navigate]);
 
    const openDeleteModal = (): void => {
       setIsDeleteModalShow(true);
@@ -101,29 +101,35 @@ export const TaskViewComponent: FC<TaskViewPageProps> = ({ taskId }) => {
    };
 
    const onSubmitHandler = async (data: ITaskFormState): Promise<void> => {
-      if (isTasksPage) onUpdateHandler(data);
-      else onHistoryReturnHandler();
+      if (isTasksPage) await onUpdateHandler(data);
+      else await onHistoryReturnHandler();
    };
 
+   const isInitialChecked = React.useRef(false);
+
    useEffect(() => {
-      if (!isLoading && !isError) {
-         const searchedTask = tasks.find((task) => task.id === taskId);
-         if (!searchedTask) {
+      if (isLoading || isError) return;
+
+      if (!isInitialChecked.current) {
+         isInitialChecked.current = true;
+         if (!currentTask) {
             toastError("Задача не найдена");
             navigateToParentRoute();
-            return;
          }
-         setCurrentTask(searchedTask);
       }
-   }, [isLoading]);
+   }, [isLoading, isError, currentTask, navigateToParentRoute]);
 
    if (isError) return <Navigate to={"../"} />;
-   if (isLoading || !currentTask)
+   if (isLoading)
       return (
          <ModalProvider>
             <LightSpinner />
          </ModalProvider>
       );
+
+   if (!currentTask) {
+      return <Navigate to={"../"} />;
+   }
 
    return (
       <ModalProvider close={navigateToParentRoute}>
@@ -159,7 +165,7 @@ export const TaskViewComponent: FC<TaskViewPageProps> = ({ taskId }) => {
                   onSubmit={onSubmitHandler}
                   initialData={currentTask}
                   buttonText={isTasksPage ? "Обновить задачу" : "Вернуть задачу"}
-                  readOnly={isHistoryPagePage}
+                  readOnly={isHistoryPage}
                />
             </MediumModal>
          )}

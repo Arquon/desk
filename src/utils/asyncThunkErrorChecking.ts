@@ -12,5 +12,5 @@ function isAsyncThunkErrorGenerator(sliceName: string) {
 
 export const isUserAsyncThunkError = isAsyncThunkErrorGenerator("user");
 export const isProjectsAsyncThunkError = isAsyncThunkErrorGenerator("projects");
-export const isStatuesAsyncThunkError = isAsyncThunkErrorGenerator("statuses");
+export const isStatusesAsyncThunkError = isAsyncThunkErrorGenerator("statuses");
 export const isTasksAsyncThunkError = isAsyncThunkErrorGenerator("tasks");

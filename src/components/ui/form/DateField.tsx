@@ -1,5 +1,5 @@
-import React, { type SyntheticEvent, type FC, useRef } from "react";
-import DatePicker, { type ReactDatePickerProps, type ReactDatePicker } from "react-datepicker";
+import React, { type SyntheticEvent, type FC, useId } from "react";
+import DatePicker, { type ReactDatePickerProps } from "react-datepicker";
 
 import { type ICommonInputProps } from "@/types/ICommonInputProps";
 import { type Nullable, type TimeStamp } from "@/types/default";
@@ -14,12 +14,7 @@ interface DateFieldOwnProps extends ICommonInputProps {
 type DateFieldProps = DateFieldOwnProps & Omit<ReactDatePickerProps, keyof DateFieldOwnProps>;
 
 export const DateField: FC<DateFieldProps> = ({ value, label, maxDate, minDate, onChange, ...otherProps }) => {
-   const dateRef = useRef<ReactDatePicker>(null);
-
-   const onClickLabelHandler = (): void => {
-      if (!dateRef.current) return;
-      dateRef.current.setFocus();
-   };
+   const id = useId();
 
    const onChangeHandler = (date: Nullable<Date>, event: SyntheticEvent): void => {
       onChange(date ? date.getTime() : null);
@@ -31,14 +26,14 @@ export const DateField: FC<DateFieldProps> = ({ value, label, maxDate, minDate, 
 
    return (
       <div className="mb-3 me-3">
-         <label className="form-label" onClick={onClickLabelHandler}>
+         <label className="form-label" htmlFor={id}>
             {label}
          </label>
          <DatePicker
             dateFormat="dd.MM.yyyy"
             onChange={onChangeHandler}
             selected={datePickerValue}
-            ref={dateRef}
+            id={id}
             isClearable
             locale="ru"
             maxDate={datePickerMaxDate}

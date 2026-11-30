@@ -25,7 +25,7 @@ export const DeleteModal: FC<DeleteModalProps> = ({ text, onDelete }) => {
    };
 
    return (
-      <div className="container-sm" onClick={closeHandler}>
+      <div className="container-sm" onMouseDown={closeHandler}>
          <div className="col-4 bg-white rounded offset-md-4 shadow py-4 px-2">
             <p className="text-center fs-5">{text}</p>
             <div className="row">

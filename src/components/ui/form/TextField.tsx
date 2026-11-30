@@ -1,6 +1,6 @@
 import { type ICommonTextInputProps } from "@/types/ICommonInputProps";
 import { getClassNameFromArray } from "@/utils/functions";
-import React, { useRef, type FC, type ChangeEvent, type ComponentProps } from "react";
+import React, { type FC, type ChangeEvent, type ComponentProps, useId } from "react";
 
 interface TextFieldOwnProps extends ICommonTextInputProps {
    type?: "text" | "password";
@@ -9,12 +9,7 @@ interface TextFieldOwnProps extends ICommonTextInputProps {
 type TextFieldProps = TextFieldOwnProps & Omit<ComponentProps<"input">, keyof TextFieldOwnProps>;
 
 export const TextField: FC<TextFieldProps> = ({ value, type = "text", label, error, onChange, ...otherProps }) => {
-   const inputRef = useRef<HTMLInputElement>(null);
-
-   const onClickLabelHandler = (): void => {
-      if (!inputRef.current) return;
-      inputRef.current.focus();
-   };
+   const id = useId();
 
    const onChangeHandler = (event: ChangeEvent<HTMLInputElement>): void => {
       onChange(event.target.value);
@@ -28,19 +23,12 @@ export const TextField: FC<TextFieldProps> = ({ value, type = "text", label, err
 
    return (
       <div className="mb-3">
-         <label className="form-label" onClick={onClickLabelHandler}>
+         <label className="form-label" htmlFor={id}>
             {label}
          </label>
 
          <div className="input-group">
-            <input
-               type={type}
-               className={getClassNameFromArray(inputClassName)}
-               onChange={onChangeHandler}
-               value={value}
-               ref={inputRef}
-               {...otherProps}
-            />
+            <input type={type} className={getClassNameFromArray(inputClassName)} onChange={onChangeHandler} value={value} id={id} {...otherProps} />
 
             {error && <div className="invalid-feedback">{error}</div>}
          </div>

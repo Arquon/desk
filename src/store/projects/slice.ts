@@ -3,7 +3,8 @@ import { createSlice } from "@reduxjs/toolkit";
 import { createProject, deleteProject, fetchProjects, fetchSingleProject, updateProject } from "./actions";
 import { type Nullable, type TimeStamp } from "@/types/default";
 import { isProjectsAsyncThunkError } from "@/utils/asyncThunkErrorChecking";
-
+import { signOutAction } from "../sharedActions";
+import { AxiosError } from "axios";
 interface IProjectsState {
    projects: IProject[];
    isLoadingProjects: boolean;
@@ -42,12 +43,14 @@ const projectSlice = createSlice({
             state.isLoadingProjects = false;
             state.isErrorProjects = false;
          })
-         .addCase(fetchProjects.rejected, (state) => {
+         .addCase(fetchProjects.rejected, (state, action) => {
+            if (action.payload === AxiosError.ERR_CANCELED) return;
             state.isErrorProjects = true;
             state.isLoadingProjects = false;
          })
          // fetchSingleProject
-         .addCase(fetchSingleProject.pending, (state) => {
+         .addCase(fetchSingleProject.pending, (state, action) => {
+            if (action.payload === AxiosError.ERR_CANCELED) return;
             state.isLoadingSingleProject = true;
          })
          .addCase(fetchSingleProject.fulfilled, (state, action) => {
@@ -69,7 +72,7 @@ const projectSlice = createSlice({
          // updateProject
          .addCase(updateProject.pending, (state) => {})
          .addCase(updateProject.fulfilled, (state, action) => {
-            state.projects.map((project) => {
+            state.projects = state.projects.map((project) => {
                if (project.id === action.payload.id) return action.payload;
                return project;
             });
@@ -82,6 +85,7 @@ const projectSlice = createSlice({
             state.projects = state.projects.filter((project) => project.id !== action.payload);
          })
          .addCase(deleteProject.rejected, (state) => {})
+         .addCase(signOutAction, () => initialState)
          // matcher
          .addMatcher(isProjectsAsyncThunkError, (state) => {
             state.lastFetchSingleProject = null;

@@ -73,7 +73,7 @@ export const projectNetworkErrorsHandler = netWorkErrorsHandlerGenerator();
 
 export function signInNetworkErrorsHandler(error: unknown): ValidationErrors<IAuthData> | string {
    if (axios.isAxiosError(error)) {
-      if (!error.response) throw new Error("Axios Error");
+      if (!error.response) return "Ошибка сети. Проверьте подключение к интернету";
       const { code, message }: { code: number; message: string } = error.response.data.error;
       const errorObject: ValidationErrors<IAuthData> = {};
       if (code === 400) {
@@ -99,7 +99,7 @@ export function signInNetworkErrorsHandler(error: unknown): ValidationErrors<IAu
 
 export function signUpNetworkErrorsHandler(error: unknown): ValidationErrors<IAuthData> | string {
    if (axios.isAxiosError(error)) {
-      if (!error.response) throw new Error("Axios Error");
+      if (!error.response) return "Ошибка сети. Проверьте подключение к интернету";
       const { code, message }: { code: number; message: string } = error.response.data.error;
       const errorObject: ValidationErrors<IAuthData> = {};
       if (code === 400) {

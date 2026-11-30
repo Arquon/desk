@@ -3,6 +3,8 @@ import { type ITask } from "@/types/ITask";
 import { createTask, deleteTask, fetchTasks, updateTask } from "./actions";
 import { type Nullable, type TimeStamp } from "@/types/default";
 import { isTasksAsyncThunkError } from "@/utils/asyncThunkErrorChecking";
+import { signOutAction } from "../sharedActions";
+import { AxiosError } from "axios";
 
 interface TasksState {
    tasks: ITask[];
@@ -36,7 +38,8 @@ const tasksSlice = createSlice({
             state.tasks = action.payload;
             state.lastFetchTasks = new Date().getTime();
          })
-         .addCase(fetchTasks.rejected, (state) => {
+         .addCase(fetchTasks.rejected, (state, action) => {
+            if (action.payload === AxiosError.ERR_CANCELED) return;
             state.isLoadingTasks = false;
             state.isErrorTasks = true;
          })
@@ -76,6 +79,7 @@ const tasksSlice = createSlice({
          .addCase(deleteTask.rejected, (state) => {
             state.isLoadingSingleTask = false;
          })
+         .addCase(signOutAction, () => initialState)
          // matcher
          .addMatcher(isTasksAsyncThunkError, (state) => {
             state.lastFetchTasks = null;

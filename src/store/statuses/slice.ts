@@ -1,8 +1,10 @@
 import { type ITaskStatus } from "@/types/ITaskStatus";
-import { isStatuesAsyncThunkError } from "@/utils/asyncThunkErrorChecking";
+import { isStatusesAsyncThunkError } from "@/utils/asyncThunkErrorChecking";
 import { createSlice } from "@reduxjs/toolkit";
 import { createStatus, deleteStatus, fetchTaskStatuses, updateProjectStatuses, updateStatus } from "./actions";
 import { type Nullable, type TimeStamp } from "@/types/default";
+import { signOutAction } from "../sharedActions";
+import { AxiosError } from "axios";
 
 interface IStatusesState {
    statuses: ITaskStatus[];
@@ -34,7 +36,8 @@ const statusesSlice = createSlice({
             state.statuses = action.payload;
             state.lastFetchStatuses = new Date().getTime();
          })
-         .addCase(fetchTaskStatuses.rejected, (state) => {
+         .addCase(fetchTaskStatuses.rejected, (state, action) => {
+            if (action.payload === AxiosError.ERR_CANCELED) return;
             state.isErrorStatuses = true;
          })
          // createStatus
@@ -66,8 +69,9 @@ const statusesSlice = createSlice({
             state.isLoadingStatuses = false;
             state.statuses = state.statuses.filter((status) => status.id !== action.payload);
          })
+         .addCase(signOutAction, () => initialState)
          // matcher
-         .addMatcher(isStatuesAsyncThunkError, (state) => {
+         .addMatcher(isStatusesAsyncThunkError, (state) => {
             state.isLoadingStatuses = false;
             state.lastFetchStatuses = null;
          });

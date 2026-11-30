@@ -7,7 +7,7 @@ import TerserPlugin from "terser-webpack-plugin";
 import CssMinimizerPlugin from "css-minimizer-webpack-plugin";
 import Dotenv from "dotenv-webpack";
 import CopyWebpackPlugin from "copy-webpack-plugin";
-// import { InjectManifest } from "workbox-webpack-plugin";
+import { InjectManifest } from "workbox-webpack-plugin";
 import { type RuleSetUseItem, type Configuration } from "webpack";
 
 const isServe = process.env.NODE_ENV === "serve";
@@ -36,12 +36,18 @@ const plugins = [
          { from: "src/assets/icons/favicon.ico", to: "[name][ext]" },
       ],
    }),
-   // new InjectManifest({
-   //    maximumFileSizeToCacheInBytes: 1024 * 1024 * 5,
-   //    swSrc: "./src/sw/serviceWorker.ts",
-   //    swDest: "service-worker.js",
-   // }),
 ];
+
+if (isProd) {
+   plugins.push(
+      new InjectManifest({
+         maximumFileSizeToCacheInBytes: 1024 * 1024 * 5,
+         swSrc: "./src/sw/serviceWorker.ts",
+         swDest: "service-worker.js",
+         exclude: [/\.map$/, /\.LICENSE\.txt$/],
+      })
+   );
+}
 
 if (isServe) {
    plugins.push(new ReactRefreshPlugin());

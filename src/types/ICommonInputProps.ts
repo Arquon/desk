@@ -1,6 +1,7 @@
 export interface ICommonInputProps {
    label?: string;
    error?: string;
+   id?: never;
 }
 
 export interface ICommonTextInputProps extends ICommonInputProps {

@@ -2,6 +2,9 @@ import axios, { AxiosError, type AxiosResponse, type InternalAxiosRequestConfig 
 import configFile from "@@/config/config.json";
 import { localStorageService } from "./localStorage.service";
 import { authService } from "./auth.service";
+import store from "@/store/store";
+import { signOutAction } from "@/store/sharedActions";
+import { type IUserCredentials } from "@/types/auth/IUserCredentials";
 
 function fireBaseDataParse(response: AxiosResponse<any, any>): any {
    const { data } = response;
@@ -24,6 +27,8 @@ const httpService = axios.create({
    baseURL: configFile.baseURL,
 });
 
+let refreshPromise: null | Promise<IUserCredentials> = null;
+
 httpService.interceptors.request.use(async function (config): Promise<InternalAxiosRequestConfig<any>> {
    if (configFile.isFireBase) {
       if (config.url === undefined) return config;
@@ -36,8 +41,19 @@ httpService.interceptors.request.use(async function (config): Promise<InternalAx
       const { expiresIn, refreshToken } = localStorageService.getCredentials();
 
       if (refreshToken && Number(expiresIn) < Date.now()) {
-         const data = await authService.refreshToken(refreshToken);
-         localStorageService.setCredentials(data);
+         try {
+            if (!refreshPromise) {
+               refreshPromise = authService.refreshToken(refreshToken);
+            }
+            const data = await refreshPromise;
+            localStorageService.setCredentials(data);
+         } catch (error) {
+            localStorageService.removeCredentials();
+            store.dispatch(signOutAction());
+            return await Promise.reject(error);
+         } finally {
+            refreshPromise = null;
+         }
       }
 
       const { idToken } = localStorageService.getCredentials();

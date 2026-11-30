@@ -7,7 +7,7 @@ interface HistoryTableProps {}
 export const HistoryTable: FC<HistoryTableProps> = ({}) => {
    const { tasks } = useAppSelector((state) => state.tasks);
 
-   const historyTasks = tasks.filter((task) => task.inHistory);
+   const historyTasks = tasks.filter((task) => task.inHistory).sort((a, b) => a.statusUpdatedAt - b.statusUpdatedAt);
 
    return (
       <div className="project__wrap">

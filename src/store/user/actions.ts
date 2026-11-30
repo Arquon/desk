@@ -7,7 +7,7 @@ import { type ValidationErrors } from "@/types/validator/errorTypes";
 import { signInNetworkErrorsHandler, signUpNetworkErrorsHandler, userNetworkErrorsHandler } from "@/utils/networkErrorHandlers";
 import { createAsyncThunk } from "@reduxjs/toolkit";
 import { type AppActionType } from "../store";
-import { actions } from "./slice";
+import { signOutAction } from "../sharedActions";
 
 const login = createAsyncThunk<IUserData, IAuthData, { rejectValue: string | ValidationErrors<IAuthData> }>(
    "user/login",
@@ -61,7 +61,7 @@ const getCurrentUserData = createAsyncThunk<Nullable<IUserData>, AbortSignal | u
 
 const signOut = (): AppActionType => (dispatch, getState) => {
    localStorageService.removeCredentials();
-   dispatch(actions.setUser(null));
+   dispatch(signOutAction());
 };
 
 const userActions = {

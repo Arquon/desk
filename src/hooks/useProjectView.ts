@@ -7,7 +7,6 @@ import tasksActions from "@/store/tasks/actions";
 import { type ITask } from "@/types/ITask";
 import { type ITaskStatus } from "@/types/ITaskStatus";
 import { isOutDated, toastError } from "@/utils/functions";
-import { useState } from "react";
 import { useFetchAbortEffect } from "./useFetchAbortEffect";
 
 interface UseProjectViewReturnType {
@@ -20,8 +19,6 @@ export function useProjectView(projectId: string): UseProjectViewReturnType {
    const { lastFetchTasks } = useAppSelector((state) => state.tasks);
    const { lastFetchStatuses } = useAppSelector((state) => state.statuses);
    const dispatch = useAppDispatch();
-
-   const [firstLoad, setFirstLoad] = useState(false);
 
    async function deleteProject(id: string): Promise<void> {
       unwrapResult(await dispatch(projectsActions.deleteProject(id)));
@@ -63,41 +60,19 @@ export function useProjectView(projectId: string): UseProjectViewReturnType {
       await Promise.all(promises);
    }
 
-   const loadProjectInfo = async (id: string, signal?: AbortSignal, isFirstLoad: boolean = false): Promise<void> => {
+   const loadProjectInfo = async (id: string, signal?: AbortSignal): Promise<void> => {
       try {
          await fetchProjectInfo(id, id !== currentProject?.id, signal);
-         if (isFirstLoad) setFirstLoad(true);
       } catch (error) {
          toastError(error);
       }
    };
 
-   useFetchAbortEffect((signal) => {
-      loadProjectInfo(projectId, signal, true);
-   }, []);
-
    useFetchAbortEffect(
       (signal) => {
-         if (!firstLoad || lastFetchTasks !== null) return;
          loadProjectInfo(projectId, signal);
       },
-      [lastFetchTasks]
-   );
-
-   useFetchAbortEffect(
-      (signal) => {
-         if (!firstLoad || lastFetchSingleProject !== null) return;
-         loadProjectInfo(projectId, signal);
-      },
-      [lastFetchSingleProject]
-   );
-
-   useFetchAbortEffect(
-      (signal) => {
-         if (!firstLoad || lastFetchStatuses !== null) return;
-         loadProjectInfo(projectId, signal);
-      },
-      [lastFetchStatuses]
+      [projectId]
    );
 
    return { deleteProject, updateProject };

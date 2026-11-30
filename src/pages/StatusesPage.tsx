@@ -1,6 +1,5 @@
 import React, { useState, type FC, useEffect } from "react";
 import { StatusItem } from "@/components/statuses/StatusItem";
-import { Button } from "@/components/ui/Button";
 import { useProject } from "@/providers/ProjectProvider";
 import { useAppDispatch, useAppSelector } from "@/store/store";
 import { type ITaskStatus } from "@/types/ITaskStatus";
@@ -24,7 +23,8 @@ interface StatusesPageProps {
 }
 
 const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
-   const { statuses } = useAppSelector((state) => state.statuses);
+   const statuses = useAppSelector((state) => state.statuses.statuses);
+   const tasks = useAppSelector((state) => state.tasks.tasks);
    const dispatch = useAppDispatch();
 
    const { isError, isLoading } = useProject();
@@ -90,6 +90,9 @@ const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
 
          const statusToDelete = statuses.find((status) => status.id === statusId);
          if (!statusToDelete) throw "Статус не найден";
+
+         if (tasks.some((task) => task.statusId === statusToDelete.id)) throw "Нельзя удалить статус с задачами";
+
          let newStatuses = statuses.filter((status) => status.id !== statusId);
          newStatuses = newStatuses.map((prevStatus) => {
             if (prevStatus.order > statusToDelete.order) {
@@ -136,8 +139,15 @@ const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
       }
    };
 
-   const resetStatuses = (): void => {
-      setStatusesToEdit(statuses);
+   const updateHandler = async (valid: boolean, status: ITaskStatus) => {
+      const initialStatus = statuses.find((item) => item.id === status.id);
+      if (!initialStatus) return;
+
+      if (!valid) {
+         onChangeHandler({ ...initialStatus });
+         return;
+      }
+      if (initialStatus.title !== status.title.trim()) await updateStatus(status);
    };
 
    if (isLoading || isError) return null;
@@ -156,7 +166,7 @@ const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
                            onDelete={async () => await deleteStatus(status.id)}
                            onChange={(partialStatus) => onChangeHandler({ ...status, ...partialStatus })}
                            statusCount={sortedStatuses.length}
-                           updateStatus={async () => await updateStatus(status)}
+                           updateStatus={async (valid) => await updateHandler(valid, status)}
                         />
                      ))}
                      {sortedStatuses.length < MAX_STATUSES_COUNT && (
@@ -166,17 +176,6 @@ const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
                      )}
                   </div>
                </div>
-            </div>
-         </div>
-
-         <div className="row">
-            <div className="col-md-2">
-               <Button type="submit">Сохранить</Button>
-            </div>
-            <div className="col-md-2 mb-2">
-               <Button onClick={resetStatuses} type="button">
-                  Сбросить изменения
-               </Button>
             </div>
          </div>
 

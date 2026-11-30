@@ -53,7 +53,7 @@ const validatorConfig: TValidator<RegistrationFormState> = {
    },
    passwordRepeat: {
       sameAs: {
-         message: "Пароли должеы совпадать",
+         message: "Пароли должны совпадать",
          key: "password",
       },
    },

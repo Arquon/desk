@@ -13,7 +13,7 @@ export const PortalModal: FC<PropsWithChildren> = ({ children }) => {
    return (
       <>
          {createPortal(
-            <div className="desk-modal" onClick={backgroundClickHandler}>
+            <div className="desk-modal" onMouseDown={backgroundClickHandler}>
                {children}
             </div>,
             document.body
