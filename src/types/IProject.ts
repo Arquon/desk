@@ -4,7 +4,6 @@ export interface IProjectFormState {
 
 export interface IProject extends IProjectFormState {
    id: string;
-   userId: string;
 }
 
 export type TProjectWithoutId = Omit<IProject, "id">;

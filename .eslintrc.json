@@ -29,6 +29,7 @@
       "no-prototype-builtins": "off",
       "max-len": "off",
       "@typescript-eslint/no-throw-literal": "off",
-      "@typescript-eslint/explicit-function-return-type": "off"
+      "@typescript-eslint/explicit-function-return-type": "off",
+      "@typescript-eslint/no-invalid-void-type": "off"
    }
 }

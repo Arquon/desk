@@ -1,14 +1,16 @@
-import { useAppSelector } from "@/store/store";
+import { useFetchUserDataQuery } from "@/store/user/api";
 import React, { type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 
-interface AuthRequireProps {
+interface WithoutAuthProps {
    to?: string | Location;
    children: ReactNode;
 }
 
-export const WithoutAuth = ({ children, to = "/" }: AuthRequireProps) => {
-   const { user } = useAppSelector((state) => state.user);
-   if (user) return <Navigate to={to} replace />;
+export const WithoutAuth = ({ children, to = "/" }: WithoutAuthProps) => {
+   const { data, isLoading } = useFetchUserDataQuery();
+
+   if (isLoading) return null;
+   if (data) return <Navigate to={to} replace />;
    return <>{children}</>;
 };

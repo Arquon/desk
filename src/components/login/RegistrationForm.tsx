@@ -5,10 +5,10 @@ import { TextField } from "../ui/form/TextField";
 import { useNetworkErrors } from "@/hooks/useNetworkErrors";
 import { useLocationBackground } from "@/providers/LocationBackgroundProvider";
 import { useNavigate } from "react-router-dom";
-import userActions from "@/store/user/actions";
 import { type IAuthData } from "@/types/auth/IAuthData";
-import { useAppDispatch } from "@/store/store";
-import { unwrapResult } from "@reduxjs/toolkit";
+import { useSignUpMutation } from "@/store/auth/api";
+import { useCreateUserMutation } from "@/store/user/api";
+import { authNetworkErrorsHandler } from "@/utils/networkErrorHandlers";
 
 interface RegistrationFormState extends IAuthData {
    passwordRepeat: string;
@@ -64,17 +64,22 @@ interface RegistrationFormProps {}
 export const RegistrationForm: FC<RegistrationFormProps> = ({}) => {
    const { data, changeHandler: onChangeHandler, errors } = useForm({ initialData, validatorConfig });
    const { networkErrors, networkErrorHandler } = useNetworkErrors(data);
-   const dispatch = useAppDispatch();
    const locationBackground = useLocationBackground();
    const navigate = useNavigate();
+
+   const [register] = useSignUpMutation();
+   const [createUserMutation, {}] = useCreateUserMutation();
 
    const onSubmitHandler = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
       try {
          event.preventDefault();
-         unwrapResult(await dispatch(userActions.register(data)));
+         const { localId: id } = await register(data).unwrap();
+
+         await createUserMutation({ email: data.email, id }).unwrap();
          navigate(locationBackground ?? "/");
       } catch (error) {
-         networkErrorHandler(error);
+         const authError = authNetworkErrorsHandler(error);
+         networkErrorHandler(authError);
       }
    };
 

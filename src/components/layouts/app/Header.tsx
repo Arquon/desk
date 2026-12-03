@@ -1,7 +1,8 @@
 import { Container } from "@/components/ui/Container";
 import { EDefaultBasicRoutePaths, EDefaultModalRoutePaths, EProjectsBasicRoutePaths } from "@/router/router";
-import { useAppDispatch, useAppSelector } from "@/store/store";
-import userActions from "@/store/user/actions";
+import { signOutAction } from "@/store/sharedActions";
+import { useAppDispatch } from "@/store/store";
+import { useFetchUserDataQuery } from "@/store/user/api";
 import React, { type FC } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
@@ -9,14 +10,16 @@ interface Props {}
 
 export const Header: FC<Props> = ({}) => {
    const location = useLocation();
-   const { user } = useAppSelector((state) => state.user);
+
+   const { data } = useFetchUserDataQuery();
+
    const dispatch = useAppDispatch();
    const navigate = useNavigate();
 
-   const isAuth = !!user;
+   const isAuth = !!data;
 
    const signOut = (): void => {
-      dispatch(userActions.signOut());
+      dispatch(signOutAction());
       navigate("/");
    };
 
@@ -42,7 +45,7 @@ export const Header: FC<Props> = ({}) => {
                <div className="col-4 text-end">
                   {isAuth ? (
                      <a className="fs-5" onClick={signOut}>
-                        {user.email}
+                        {data.email}
                      </a>
                   ) : (
                      <Link className="fs-5" to={EDefaultModalRoutePaths.login} state={{ background: location }}>

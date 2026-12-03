@@ -6,11 +6,11 @@ import React, { type FormEvent, type FC, type PropsWithChildren, useState } from
 import { TextField } from "../ui/form/TextField";
 import { DateField } from "../ui/form/DateField";
 import { SelectField } from "../ui/form/SelectField";
-import { useAppSelector } from "@/store/store";
 import { Button } from "../ui/Button";
 import { TextareaField } from "../ui/form/TextareaField";
 import { CheckBoxField } from "../ui/form/CheckBoxField";
 import { type ITaskStatus } from "@/types/ITaskStatus";
+import { useProjectView } from "@/hooks/useProjectView";
 
 const defaultData: ITaskFormState = {
    startAt: null,
@@ -51,7 +51,8 @@ interface TaskFormProps {
 }
 
 export const TaskForm: FC<PropsWithChildren<TaskFormProps>> = ({ initialData, buttonText, readOnly, onSubmit }) => {
-   const { statuses } = useAppSelector((state) => state.statuses);
+   const { statuses } = useProjectView();
+
    const { data, changeHandler, errors } = useForm({
       initialData: initialData ?? { ...defaultData, statusId: getDefaultStatusId(statuses) },
       validatorConfig,

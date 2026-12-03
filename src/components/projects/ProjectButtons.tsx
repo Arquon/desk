@@ -1,10 +1,8 @@
 import { ModalProvider } from "@/providers/ModalProvider";
-import { useProject } from "@/providers/ProjectProvider";
 import { EProjectsBasicRoutePaths } from "@/router/router";
-import { useAppSelector } from "@/store/store";
 import { type IProject, type IProjectFormState } from "@/types/IProject";
 import { type Nullable } from "@/types/default";
-import { toastSuccess } from "@/utils/functions";
+import { toastError, toastSuccess } from "@/utils/functions";
 import React, { useState, type FC } from "react";
 import { useNavigate } from "react-router-dom";
 import { DeleteModal } from "../modals/DeleteModal";
@@ -13,10 +11,14 @@ import { Button } from "../ui/Button";
 import { Heading } from "../ui/Heading";
 import { LightSpinner } from "../ui/Spinner";
 import { ProjectForm } from "./ProjectForm";
+import { useProjectView } from "@/hooks/useProjectView";
+import { projectNetworkErrorsHandler } from "@/utils/networkErrorHandlers";
 
 interface ProjectButtonsProps {
    deleteProject: (projectId: string) => Promise<void>;
+   isLoadingDeleteProject: boolean;
    updateProject: (project: IProject) => Promise<void>;
+   isLoadingUpdateProject: boolean;
 }
 
 enum EProjectViewPageModal {
@@ -24,14 +26,16 @@ enum EProjectViewPageModal {
    edit = "edit",
 }
 
-export const ProjectButtons: FC<ProjectButtonsProps> = ({ deleteProject, updateProject }) => {
+export const ProjectButtons: FC<ProjectButtonsProps> = ({
+   deleteProject,
+   isLoadingDeleteProject,
+   updateProject,
+   isLoadingUpdateProject,
+}) => {
    const navigate = useNavigate();
-   const { currentProject } = useAppSelector((state) => state.projects);
-
-   const { isError, isLoading } = useProject();
+   const { project: currentProject } = useProjectView();
 
    const [currentModalShow, setCurrentModalShow] = useState<Nullable<EProjectViewPageModal>>(null);
-   const [isLoadingEditSingleProject, setIsLoadingEditSingleProject] = useState(false);
 
    const openDeleteModal = (): void => {
       setCurrentModalShow(EProjectViewPageModal.delete);
@@ -46,73 +50,67 @@ export const ProjectButtons: FC<ProjectButtonsProps> = ({ deleteProject, updateP
    if (!currentProject) return null;
 
    const onDeleteHandler = async (): Promise<void> => {
-      setIsLoadingEditSingleProject(true);
       try {
          await deleteProject(currentProject.id);
          toastSuccess("Проект удален");
          navigate(EProjectsBasicRoutePaths.allProjects);
-      } finally {
-         setIsLoadingEditSingleProject(false);
+      } catch (error) {
+         const message = projectNetworkErrorsHandler(error);
+         toastError(message);
       }
    };
 
    const onUpdateSubmit = async (projectState: IProjectFormState): Promise<void> => {
-      setIsLoadingEditSingleProject(true);
       try {
          await updateProject({ ...currentProject, ...projectState });
          toastSuccess("Проект изменен");
-      } finally {
-         setIsLoadingEditSingleProject(false);
+      } catch (error) {
+         const message = projectNetworkErrorsHandler(error);
+         toastError(message);
       }
    };
 
    return (
       <>
-         {!isLoading && !isError && (
-            <>
-               <div className="row mb-3">
-                  <Heading className="col-6">{currentProject.name}</Heading>
-                  <div className="col-3">
-                     <Button onClick={openEditModal} type="button">
-                        Редактировать проект
-                     </Button>
-                  </div>
-                  <div className="col-3">
-                     <Button onClick={openDeleteModal} type="button">
-                        Удалить проект
-                     </Button>
-                  </div>
-               </div>
-            </>
-         )}
+         <div className="row mb-3">
+            <Heading className="col-6">{currentProject.name}</Heading>
+            <div className="col-3">
+               <Button onClick={openEditModal} type="button">
+                  Редактировать проект
+               </Button>
+            </div>
+            <div className="col-3">
+               <Button onClick={openDeleteModal} type="button">
+                  Удалить проект
+               </Button>
+            </div>
+         </div>
 
          {currentModalShow !== null && (
-            <ModalProvider close={closeModal}>
-               {currentModalShow === EProjectViewPageModal.delete && (
-                  <>
+            <>
+               <ModalProvider close={closeModal}>
+                  {currentModalShow === EProjectViewPageModal.delete && (
                      <DeleteModal text="Вы уверены что хотите удалить проект?" onDelete={onDeleteHandler} />
-                     {isLoadingEditSingleProject && (
-                        <ModalProvider>
-                           <LightSpinner />
-                        </ModalProvider>
-                     )}
-                  </>
-               )}
+                  )}
 
-               {currentModalShow === EProjectViewPageModal.edit && (
-                  <>
+                  {currentModalShow === EProjectViewPageModal.edit && (
                      <MediumModal>
                         <Heading>Обновление проекта</Heading>
-                        <ProjectForm buttonText="Обновить проект" onSubmit={onUpdateSubmit} initialData={currentProject} />
+                        <ProjectForm
+                           buttonText="Обновить проект"
+                           onSubmit={onUpdateSubmit}
+                           initialData={currentProject}
+                           isSubmitting={isLoadingUpdateProject}
+                        />
                      </MediumModal>
-                     {isLoadingEditSingleProject && (
-                        <ModalProvider>
-                           <LightSpinner />
-                        </ModalProvider>
-                     )}
-                  </>
+                  )}
+               </ModalProvider>
+               {(isLoadingDeleteProject || isLoadingUpdateProject) && (
+                  <ModalProvider>
+                     <LightSpinner />
+                  </ModalProvider>
                )}
-            </ModalProvider>
+            </>
          )}
       </>
    );

@@ -10,10 +10,20 @@ interface StatusItemProps {
    onDragStart: () => void;
    onDrop: () => void;
    onChange: (status: Partial<ITaskStatus>) => void;
-   updateStatus: (valid: boolean) => Promise<void>;
+   updateStatus: () => Promise<void>;
+   resetStatus: () => void;
 }
 
-export const StatusItem: FC<StatusItemProps> = ({ status, statusCount, onDragStart, onDelete, onDrop, onChange: onChangeHandler, updateStatus }) => {
+export const StatusItem: FC<StatusItemProps> = ({
+   status,
+   statusCount,
+   onDragStart,
+   onDelete,
+   onDrop,
+   onChange: onChangeHandler,
+   resetStatus,
+   updateStatus,
+}) => {
    const onDragStartHandler = (event: DragEvent<HTMLDivElement>): void => {
       onDragStart();
    };
@@ -36,11 +46,12 @@ export const StatusItem: FC<StatusItemProps> = ({ status, statusCount, onDragSta
       >
          <StatusTextField
             value={status.title}
-            onDelete={onDelete}
+            deleteStatus={onDelete}
             onChange={(title) => onChangeHandler({ title })}
             style={{ cursor: "grab" }}
             showDeleteButton={statusCount > MIN_STATUSES_COUNT}
-            onBlur={updateStatus}
+            updateStatus={updateStatus}
+            resetStatus={resetStatus}
          />
       </div>
    );

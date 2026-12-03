@@ -1,79 +1,73 @@
-import projectsActions from "@/store/projects/actions";
-import { useAppDispatch, useAppSelector } from "@/store/store";
-import { unwrapResult } from "@reduxjs/toolkit";
 import { type IProject } from "@/types/IProject";
-import statusesActions from "@/store/statuses/actions";
-import tasksActions from "@/store/tasks/actions";
+import { useDeleteProjectMutation, useFetchDetailedProjectQuery, useUpdateProjectMutation } from "@/store/projects/api";
+import { useDeleteProjectStatusesMutation, useFetchProjectStatusesQuery } from "@/store/statuses/api";
+import { useDeleteProjectTasksMutation, useFetchProjectTasksQuery } from "@/store/tasks/api";
 import { type ITask } from "@/types/ITask";
 import { type ITaskStatus } from "@/types/ITaskStatus";
-import { isOutDated, toastError } from "@/utils/functions";
-import { useFetchAbortEffect } from "./useFetchAbortEffect";
+import { useSafetyUserId } from "./safety/useSafetyUserId";
+import { useSafetyProjectId } from "./safety/useSafetyProjectId";
 
-interface UseProjectViewReturnType {
-   deleteProject: (projectId: string) => Promise<void>;
-   updateProject: (project: IProject) => Promise<void>;
-}
+const EMPTY_STATUSES: ITaskStatus[] = [];
+const EMPTY_TASKS: ITask[] = [];
 
-export function useProjectView(projectId: string): UseProjectViewReturnType {
-   const { lastFetchSingleProject, currentProject } = useAppSelector((state) => state.projects);
-   const { lastFetchTasks } = useAppSelector((state) => state.tasks);
-   const { lastFetchStatuses } = useAppSelector((state) => state.statuses);
-   const dispatch = useAppDispatch();
+export function useProjectView() {
+   const [updateProjectMutation, { isLoading: isLoadingUpdateProject }] = useUpdateProjectMutation();
+   const [deleteProjectMutation, { isLoading: isLoadingDeleteProject }] = useDeleteProjectMutation();
+   const [deleteProjectTasksMutation, { isLoading: isLoadingDeleteProjectTasks }] = useDeleteProjectTasksMutation();
+   const [deleteProjectStatusesMutation, { isLoading: isLoadingDeleteProjectStatuses }] =
+      useDeleteProjectStatusesMutation();
+
+   const userId = useSafetyUserId();
+   const projectId = useSafetyProjectId();
 
    async function deleteProject(id: string): Promise<void> {
-      unwrapResult(await dispatch(projectsActions.deleteProject(id)));
+      await Promise.all([
+         deleteProjectMutation({ userId, id }).unwrap(),
+         deleteProjectTasksMutation({ projectId: id, userId }).unwrap(),
+         deleteProjectStatusesMutation({ projectId: id, userId }).unwrap(),
+      ]);
    }
 
    async function updateProject(project: IProject): Promise<void> {
-      unwrapResult(await dispatch(projectsActions.updateProject(project)));
+      await updateProjectMutation({ project, userId }).unwrap();
    }
 
-   async function fetchProjectInfo(projectId: string, force: boolean = false, signal?: AbortSignal): Promise<void> {
-      if (!projectId) return;
-      let projectPromise: () => Promise<IProject | undefined>;
-      let tasksPromise: () => Promise<ITask[] | undefined>;
-      let statusesPromise: () => Promise<ITaskStatus[] | undefined>;
+   const {
+      data: project,
+      isError: isErrorDetailedProject,
+      isLoading: isLoadingDetailedProject,
+      isSuccess: isSuccessDetailedProject,
+   } = useFetchDetailedProjectQuery({ projectId, userId });
+   const {
+      data: statuses = EMPTY_STATUSES,
+      isError: isErrorProjectStatuses,
+      isLoading: isLoadingProjectStatuses,
+      isSuccess: isSuccessProjectStatuses,
+   } = useFetchProjectStatusesQuery({ projectId, userId });
+   const {
+      data: tasks = EMPTY_TASKS,
+      isError: isErrorProjectTasks,
+      isLoading: isLoadingProjectTasks,
+      isSuccess: isSuccessProjectTasks,
+   } = useFetchProjectTasksQuery({ projectId, userId });
 
-      if (force) {
-         projectPromise = async () => unwrapResult(await dispatch(projectsActions.fetchSingleProject({ projectId, signal })));
-         tasksPromise = async () => unwrapResult(await dispatch(tasksActions.fetchTasks({ projectId, signal })));
-         statusesPromise = async () => unwrapResult(await dispatch(statusesActions.fetchTaskStatuses({ projectId, signal })));
-      } else {
-         projectPromise = async () => {
-            if (isOutDated(lastFetchSingleProject)) {
-               return unwrapResult(await dispatch(projectsActions.fetchSingleProject({ projectId, signal })));
-            }
-         };
-         tasksPromise = async () => {
-            if (isOutDated(lastFetchTasks)) {
-               return unwrapResult(await dispatch(tasksActions.fetchTasks({ projectId, signal })));
-            }
-         };
-         statusesPromise = async () => {
-            if (isOutDated(lastFetchStatuses)) {
-               return unwrapResult(await dispatch(statusesActions.fetchTaskStatuses({ projectId, signal })));
-            }
-         };
-      }
+   const isLoadingFetch = isLoadingDetailedProject || isLoadingProjectStatuses || isLoadingProjectTasks;
+   const isErrorFetch = isErrorDetailedProject || isErrorProjectStatuses || isErrorProjectTasks;
+   const isSuccessFetch = isSuccessDetailedProject && isSuccessProjectStatuses && isSuccessProjectTasks;
 
-      const promises = [projectPromise(), tasksPromise(), statusesPromise()];
-      await Promise.all(promises);
-   }
+   const isLoadingDelete = isLoadingDeleteProject || isLoadingDeleteProjectTasks || isLoadingDeleteProjectStatuses;
+   const isLoadingUpdate = isLoadingUpdateProject;
 
-   const loadProjectInfo = async (id: string, signal?: AbortSignal): Promise<void> => {
-      try {
-         await fetchProjectInfo(id, id !== currentProject?.id, signal);
-      } catch (error) {
-         toastError(error);
-      }
+   return {
+      deleteProject,
+      updateProject,
+      isLoadingFetch,
+      isErrorFetch,
+      isSuccessFetch,
+      isLoadingDelete,
+      isLoadingUpdate,
+      project,
+      statuses,
+      tasks,
    };
-
-   useFetchAbortEffect(
-      (signal) => {
-         loadProjectInfo(projectId, signal);
-      },
-      [projectId]
-   );
-
-   return { deleteProject, updateProject };
 }

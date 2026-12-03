@@ -1,7 +1,7 @@
 import { useForm } from "@/hooks/useForm";
 import { type IProjectFormState } from "@/types/IProject";
 import { type TValidator } from "@/utils/validator/validator";
-import React, { useState, type ChangeEvent, type FC } from "react";
+import React, { type ChangeEvent, type FC } from "react";
 import { TextField } from "../ui/form/TextField";
 import { Button } from "../ui/Button";
 import { useNetworkErrors } from "@/hooks/useNetworkErrors";
@@ -10,6 +10,7 @@ interface ProjectFormProps {
    initialData?: IProjectFormState;
    buttonText: string;
    onSubmit: (data: IProjectFormState) => Promise<void>;
+   isSubmitting: boolean;
 }
 
 const defaultData: IProjectFormState = {
@@ -24,20 +25,16 @@ const validatorConfig: TValidator<IProjectFormState> = {
    },
 };
 
-export const ProjectForm: FC<ProjectFormProps> = ({ initialData, buttonText, onSubmit }) => {
+export const ProjectForm: FC<ProjectFormProps> = ({ initialData, buttonText, onSubmit, isSubmitting }) => {
    const { data, changeHandler, errors } = useForm({ initialData: initialData ?? defaultData, validatorConfig });
    const { networkErrors, networkErrorHandler } = useNetworkErrors(data);
-   const [isSubmitting, setIsSubmitting] = useState(false);
 
    const onSubmitHandler = async (event: ChangeEvent<HTMLFormElement>): Promise<void> => {
       event.preventDefault();
-      setIsSubmitting(true);
       try {
          await onSubmit(data);
       } catch (error) {
          networkErrorHandler(error);
-      } finally {
-         setIsSubmitting(false);
       }
    };
 

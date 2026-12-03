@@ -3,12 +3,11 @@ import { type TValidator } from "@/utils/validator/validator";
 import React, { type FormEvent, type FC } from "react";
 import { TextField } from "../ui/form/TextField";
 import { useNetworkErrors } from "@/hooks/useNetworkErrors";
-import { unwrapResult } from "@reduxjs/toolkit";
-import { useAppDispatch } from "@/store/store";
-import userActions from "@/store/user/actions";
 import { useLocationBackground } from "@/providers/LocationBackgroundProvider";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/Button";
+import { useSignInMutation } from "@/store/auth/api";
+import { authNetworkErrorsHandler } from "@/utils/networkErrorHandlers";
 
 interface LoginFormProps {}
 
@@ -41,16 +40,19 @@ export const LoginForm: FC<LoginFormProps> = ({}) => {
    const locationBackground = useLocationBackground();
    const navigate = useNavigate();
    const location = useLocation();
-   const dispatch = useAppDispatch();
+
+   const [login] = useSignInMutation();
 
    const onSubmitHandler = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
+      event.preventDefault();
+
       try {
+         await login(data).unwrap();
          const locationFrom: Location | undefined = location.state?.from;
-         event.preventDefault();
-         unwrapResult(await dispatch(userActions.login(data)));
          navigate(locationFrom ?? locationBackground ?? "/");
       } catch (error) {
-         networkErrorHandler(error);
+         const authError = authNetworkErrorsHandler(error);
+         networkErrorHandler(authError);
       }
    };
 

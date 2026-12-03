@@ -1,54 +1,65 @@
-import React, { useState, type FC, useEffect } from "react";
+import React, { useState } from "react";
 import { StatusItem } from "@/components/statuses/StatusItem";
-import { useProject } from "@/providers/ProjectProvider";
-import { useAppDispatch, useAppSelector } from "@/store/store";
 import { type ITaskStatus } from "@/types/ITaskStatus";
 import { type Nullable } from "@/types/default";
-import { unwrapResult } from "@reduxjs/toolkit";
-import statusesActions from "@/store/statuses/actions";
-import { EProjectsBasicRoutePaths, type IRouteParams } from "@/router/router";
-import { Navigate, useParams } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faSquarePlus } from "@fortawesome/free-solid-svg-icons";
 import { getEmptyStatus } from "@/utils/status";
 import { toastError, toastSuccess } from "@/utils/functions";
 import { ModalProvider } from "@/providers/ModalProvider";
 import { LightSpinner } from "@/components/ui/Spinner";
+import { useProjectView } from "@/hooks/useProjectView";
+import { useSafetyProjectId } from "@/hooks/safety/useSafetyProjectId";
+import { useSafetyUserId } from "@/hooks/safety/useSafetyUserId";
+import {
+   useCreateStatusMutation,
+   useDeleteStatusMutation,
+   useUpdateProjectStatusesMutation,
+   useUpdateStatusMutation,
+} from "@/store/statuses/api";
+import { statusesNetworkErrorsHandler } from "@/utils/networkErrorHandlers";
 
 export const MAX_STATUSES_COUNT = 7;
 export const MIN_STATUSES_COUNT = 2;
 
-interface StatusesPageProps {
-   projectId: string;
-}
+interface StatusesPageProps {}
 
-const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
-   const statuses = useAppSelector((state) => state.statuses.statuses);
-   const tasks = useAppSelector((state) => state.tasks.tasks);
-   const dispatch = useAppDispatch();
+export const StatusesPage = ({}: StatusesPageProps) => {
+   const userId = useSafetyUserId();
 
-   const { isError, isLoading } = useProject();
+   const projectId = useSafetyProjectId();
+   const { isSuccessFetch: isSuccess, statuses, tasks } = useProjectView();
    const [currentStatus, setCurrentStatus] = useState<Nullable<ITaskStatus>>(null);
    const [statusesToEdit, setStatusesToEdit] = useState(statuses);
-   const [isLoadingStatus, setIsLoadingStatus] = useState(false);
 
-   useEffect(() => {
+   const [prevStatuses, setPrevStatuses] = useState<ITaskStatus[] | null>(null);
+
+   const [updateProjectStatusesMutation, { isLoading: isLoadingProjectStatuses }] = useUpdateProjectStatusesMutation();
+   const [updateStatusMutation, { isLoading: isLoadingUpdateStatus }] = useUpdateStatusMutation();
+   const [createStatusMutation, { isLoading: isLoadingCreateStatus }] = useCreateStatusMutation();
+   const [deleteStatusMutation, { isLoading: isLoadingDeleteStatus }] = useDeleteStatusMutation();
+
+   const isLoadingStatus =
+      isLoadingProjectStatuses || isLoadingDeleteStatus || isLoadingCreateStatus || isLoadingUpdateStatus;
+
+   if (prevStatuses !== statuses) {
+      setPrevStatuses(statuses);
       setStatusesToEdit(statuses);
-   }, [statuses]);
+   }
 
    const sortedStatuses = [...statusesToEdit].sort((a, b) => a.order - b.order);
 
-   const onDragStartHandler = (status: ITaskStatus): void => {
+   const onDragStartHandler = (status: ITaskStatus) => {
       setCurrentStatus(status);
    };
 
-   const onDropHandler = (status: ITaskStatus): void => {
+   const onDropHandler = async (status: ITaskStatus) => {
       if (!currentStatus) return;
       if (currentStatus.order === status.order) return;
-      updateProjectStatusesOrder(status, currentStatus);
+      await updateProjectStatusesOrder(status, currentStatus);
    };
 
-   const onChangeHandler = (status: ITaskStatus): void => {
+   const onChangeHandler = (status: ITaskStatus) => {
       setStatusesToEdit((prevStatuses) =>
          prevStatuses.map((prevStatus) => {
             if (prevStatus.id === status.id) {
@@ -64,49 +75,42 @@ const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
          if (prevStatus.order === currentStatus.order) {
             return { ...currentStatus, order: status.order };
          }
-         if (currentStatus.order < status.order && prevStatus.order > currentStatus.order && prevStatus.order <= status.order) {
+         if (
+            currentStatus.order < status.order &&
+            prevStatus.order > currentStatus.order &&
+            prevStatus.order <= status.order
+         ) {
             return { ...prevStatus, order: prevStatus.order - 1 };
          }
-         if (currentStatus.order > status.order && prevStatus.order >= status.order && prevStatus.order < currentStatus.order) {
+         if (
+            currentStatus.order > status.order &&
+            prevStatus.order >= status.order &&
+            prevStatus.order < currentStatus.order
+         ) {
             return { ...prevStatus, order: prevStatus.order + 1 };
          }
          return prevStatus;
       });
-
       try {
-         setIsLoadingStatus(true);
-         unwrapResult(await dispatch(statusesActions.updateProjectStatuses({ statuses: newStatuses, projectId })));
+         await updateProjectStatusesMutation({ statuses: newStatuses, projectId, userId }).unwrap();
          toastSuccess("Порядок обновлен");
       } catch (error) {
-         toastError(error);
-      } finally {
-         setIsLoadingStatus(false);
+         const message = statusesNetworkErrorsHandler(error);
+         toastError(message);
       }
    };
 
    const deleteStatus = async (statusId: string): Promise<void> => {
       try {
-         setIsLoadingStatus(true);
-
          const statusToDelete = statuses.find((status) => status.id === statusId);
          if (!statusToDelete) throw "Статус не найден";
-
          if (tasks.some((task) => task.statusId === statusToDelete.id)) throw "Нельзя удалить статус с задачами";
 
-         let newStatuses = statuses.filter((status) => status.id !== statusId);
-         newStatuses = newStatuses.map((prevStatus) => {
-            if (prevStatus.order > statusToDelete.order) {
-               return { ...prevStatus, order: prevStatus.order - 1 };
-            }
-            return prevStatus;
-         });
-
-         unwrapResult(await dispatch(statusesActions.updateProjectStatuses({ statuses: newStatuses, projectId })));
+         await deleteStatusMutation({ id: statusId, projectId, userId }).unwrap();
          toastSuccess("Статус удален");
       } catch (error) {
-         toastError(error);
-      } finally {
-         setIsLoadingStatus(false);
+         const message = statusesNetworkErrorsHandler(error);
+         toastError(message);
       }
    };
 
@@ -117,40 +121,45 @@ const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
       }, 0);
       const newStatus = getEmptyStatus(maxOrder + 1);
       try {
-         setIsLoadingStatus(true);
-         unwrapResult(await dispatch(statusesActions.createStatus({ statusFormState: newStatus, projectId })));
+         await createStatusMutation({ status: { ...newStatus, projectId }, userId }).unwrap();
          toastSuccess("Статус добавлен");
       } catch (error) {
-         toastError(error);
-      } finally {
-         setIsLoadingStatus(false);
+         const message = statusesNetworkErrorsHandler(error);
+         toastError(message);
       }
    };
 
    const updateStatus = async (status: ITaskStatus): Promise<void> => {
       try {
-         setIsLoadingStatus(true);
-         unwrapResult(await dispatch(statusesActions.updateStatus(status)));
+         await updateStatusMutation({ status, userId }).unwrap();
          toastSuccess("Статус обновлен");
       } catch (error) {
-         toastError(error);
-      } finally {
-         setIsLoadingStatus(false);
+         const message = statusesNetworkErrorsHandler(error);
+         toastError(message);
       }
    };
 
-   const updateHandler = async (valid: boolean, status: ITaskStatus) => {
+   const updateHandler = async (status: ITaskStatus) => {
       const initialStatus = statuses.find((item) => item.id === status.id);
       if (!initialStatus) return;
 
-      if (!valid) {
+      if (!status.title) {
          onChangeHandler({ ...initialStatus });
          return;
       }
+
       if (initialStatus.title !== status.title.trim()) await updateStatus(status);
    };
 
-   if (isLoading || isError) return null;
+   const resetStatus = (status: ITaskStatus) => {
+      const initialStatus = statuses.find((item) => item.id === status.id);
+      if (!initialStatus) return;
+
+      onChangeHandler({ ...initialStatus });
+   };
+
+   if (!isSuccess) return null;
+
    return (
       <>
          <div className="project__wrap project__wrap_statuses  mb-5">
@@ -162,11 +171,12 @@ const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
                            status={status}
                            key={status.id}
                            onDragStart={() => onDragStartHandler(status)}
-                           onDrop={() => onDropHandler(status)}
+                           onDrop={async () => await onDropHandler(status)}
                            onDelete={async () => await deleteStatus(status.id)}
                            onChange={(partialStatus) => onChangeHandler({ ...status, ...partialStatus })}
                            statusCount={sortedStatuses.length}
-                           updateStatus={async (valid) => await updateHandler(valid, status)}
+                           updateStatus={async () => await updateHandler(status)}
+                           resetStatus={() => resetStatus(status)}
                         />
                      ))}
                      {sortedStatuses.length < MAX_STATUSES_COUNT && (
@@ -186,11 +196,4 @@ const StatusesPageComponent: FC<StatusesPageProps> = ({ projectId }) => {
          )}
       </>
    );
-};
-
-export const StatusesPage: FC = ({}) => {
-   const { projectId } = useParams<IRouteParams["projectView"]>();
-   if (!projectId) return <Navigate to={EProjectsBasicRoutePaths.allProjects} />;
-
-   return <StatusesPageComponent projectId={projectId} />;
 };

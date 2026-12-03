@@ -5,15 +5,16 @@ import { TasksPage } from "@/pages/TasksPage";
 import { LoginPage } from "@/pages/LoginPage";
 import { MainPage } from "@/pages/MainPage";
 import { ProjectCreatePage } from "@/pages/ProjectCreatePage";
-import { ProjectViewPage } from "@/pages/ProjectViewPage";
+import { ProjectViewLayout } from "@/pages/ProjectViewPage";
 import { ProjectsPage } from "@/pages/ProjectsPage";
-import { TaskViewPage } from "@/pages/TaskViewPage";
+import { TaskViewLayout } from "@/pages/TaskViewPage";
 import { TaskCreatePage } from "@/pages/TaskCreatePage";
 import { type RouteObject, generatePath, matchPath, Navigate } from "react-router-dom";
 import { StatusesPage } from "@/pages/StatusesPage";
 import { HistoryPage } from "@/pages/HistoryPage";
 import { PortalPage } from "@/components/portal/PortalPage";
 import { MainLayout } from "@/components/layouts/MainLayout";
+import { AuthRequire } from "@/hoc/AuthRequire";
 
 export enum EDefaultBasicRoutePaths {
    landing = "/",
@@ -76,7 +77,11 @@ const defaultRoutes: RouteObject[] = [
             path: EDefaultBasicRoutePaths.landing,
          },
          {
-            element: <ProjectsPage />,
+            element: (
+               <AuthRequire>
+                  <ProjectsPage />
+               </AuthRequire>
+            ),
             path: EProjectsBasicRoutePaths.allProjects,
             children: [
                {
@@ -86,7 +91,11 @@ const defaultRoutes: RouteObject[] = [
             ],
          },
          {
-            element: <ProjectViewPage />,
+            element: (
+               <AuthRequire>
+                  <ProjectViewLayout />
+               </AuthRequire>
+            ),
             path: EProjectsBasicRoutePaths.projectView,
             children: [
                {
@@ -98,7 +107,7 @@ const defaultRoutes: RouteObject[] = [
                         path: ETasksBasicRoutePaths.taskCreate,
                      },
                      {
-                        element: <TaskViewPage />,
+                        element: <TaskViewLayout />,
                         path: ETasksBasicRoutePaths.taskView,
                      },
                   ],
@@ -108,7 +117,7 @@ const defaultRoutes: RouteObject[] = [
                   path: EHistoryBasicRoutePaths.projectHistory,
                   children: [
                      {
-                        element: <TaskViewPage />,
+                        element: <TaskViewLayout />,
                         path: EHistoryBasicRoutePaths.taskView,
                      },
                   ],

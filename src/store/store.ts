@@ -1,25 +1,32 @@
-import { configureStore, type Middleware } from "@reduxjs/toolkit";
-import tasksReducer from "./tasks/slice";
-import logger from "redux-logger";
+import { combineReducers, configureStore, type Middleware } from "@reduxjs/toolkit";
 import { type TypedUseSelectorHook, useDispatch, useSelector } from "react-redux";
-import userReducer from "./user/slice";
-import projectReducer from "./projects/slice";
-import statusesReducer from "./statuses/slice";
+import { api } from "./api";
+import { signOutAction } from "./sharedActions";
+import { localStorageService } from "@/services/localStorage.service";
+
+const appReducer = combineReducers({
+   [api.reducerPath]: api.reducer,
+});
+
+const rootReducer: typeof appReducer = (state, action) => {
+   if (action.type === signOutAction.type) {
+      localStorageService.removeCredentials();
+      return appReducer(undefined, action);
+   }
+   return appReducer(state, action);
+};
 
 const store = configureStore({
-   reducer: {
-      user: userReducer,
-      projects: projectReducer,
-      statuses: statusesReducer,
-      tasks: tasksReducer,
-   },
+   reducer: rootReducer,
    devTools: process.env.NODE_ENV !== "production",
    middleware: (getDefaultMiddleware) => {
       const extraMiddlewares: Middleware[] = [];
 
       if (process.env.NODE_ENV !== "production") {
-         extraMiddlewares.push(logger);
+         // extraMiddlewares.push(logger);
       }
+
+      extraMiddlewares.push(api.middleware);
 
       return getDefaultMiddleware().concat(...extraMiddlewares);
    },

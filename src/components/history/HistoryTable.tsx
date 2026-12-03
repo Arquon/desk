@@ -1,11 +1,11 @@
 import React, { type FC } from "react";
 import { ColumnTask } from "../tasks/TasksColumn";
-import { useAppSelector } from "@/store/store";
+import { useProjectView } from "@/hooks/useProjectView";
 
 interface HistoryTableProps {}
 
 export const HistoryTable: FC<HistoryTableProps> = ({}) => {
-   const { tasks } = useAppSelector((state) => state.tasks);
+   const { tasks } = useProjectView();
 
    const historyTasks = tasks.filter((task) => task.inHistory).sort((a, b) => a.statusUpdatedAt - b.statusUpdatedAt);
 

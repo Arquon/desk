@@ -1,21 +1,22 @@
-import { useAppDispatch, useAppSelector } from "@/store/store";
-import tasksActions from "@/store/tasks/actions";
 import { type ITask, type TFilteredTasks } from "@/types/ITask";
 import { type Nullable } from "@/types/default";
 import React, { useState, type FC, useMemo } from "react";
 import { ColumnTask } from "./TasksColumn";
 import { PortalModal } from "../portal/PortalModal";
 import { LightSpinner } from "../ui/Spinner";
+import { type ITaskStatus } from "@/types/ITaskStatus";
+import { useUpdateTaskMutation } from "@/store/tasks/api";
+import { useSafetyUserId } from "@/hooks/safety/useSafetyUserId";
+import { tasksNetworkErrorsHandler } from "@/utils/networkErrorHandlers";
 import { toastError } from "@/utils/functions";
-import { unwrapResult } from "@reduxjs/toolkit";
 
-interface TasksTableProps {}
+interface TasksTableProps {
+   tasks: ITask[];
+   statuses: ITaskStatus[];
+}
 
-export const TasksTable: FC<TasksTableProps> = () => {
-   const { tasks } = useAppSelector((state) => state.tasks);
-   const { statuses } = useAppSelector((state) => state.statuses);
-   const dispatch = useAppDispatch();
-
+export const TasksTable: FC<TasksTableProps> = ({ tasks, statuses }) => {
+   const userId = useSafetyUserId();
    const taskStatusesToShow = useMemo(() => [...statuses].sort((a, b) => a.order - b.order), [statuses]);
 
    const allTasks: TFilteredTasks[] = useMemo(() => {
@@ -51,23 +52,24 @@ export const TasksTable: FC<TasksTableProps> = () => {
    }, [taskStatusesToShow, tasks]);
 
    const [currentTask, setCurrentTask] = useState<Nullable<ITask>>(null);
-   const [isLoadingUpdateTaskStatus, setIsLoadingUpdateTaskStatus] = useState(false);
 
    const onDragStartHandler = (task: ITask): void => {
       setCurrentTask(task);
    };
 
+   const [updateTask, { isLoading: isLoadingUpdateTaskStatus }] = useUpdateTaskMutation();
+
    const onDropHandler = async (newStatusId: string): Promise<void> => {
       if (!currentTask) return;
-      setIsLoadingUpdateTaskStatus(true);
+      const now = new Date().getTime();
+      const updatedTask: ITask = { ...currentTask, updatedAt: now, statusUpdatedAt: now, statusId: newStatusId };
       try {
-         unwrapResult(await dispatch(tasksActions.updateTask({ currentTask, updatedTaskFields: { statusId: newStatusId } })));
-         setCurrentTask(null);
+         await updateTask({ task: updatedTask, userId }).unwrap();
       } catch (error) {
-         toastError(error);
-      } finally {
-         setIsLoadingUpdateTaskStatus(false);
+         const message = tasksNetworkErrorsHandler(error);
+         toastError(message);
       }
+      setCurrentTask(null);
    };
 
    return (
@@ -78,9 +80,7 @@ export const TasksTable: FC<TasksTableProps> = () => {
                   <div className="project__row">
                      {taskStatusesToShow.map((taskStatus) => (
                         <div className="project__heading" key={taskStatus.id}>
-                           <p className="text-center">
-                              {taskStatus.title} - {taskStatus.order + 1}
-                           </p>
+                           <p className="text-center">{taskStatus.title}</p>
                         </div>
                      ))}
                   </div>

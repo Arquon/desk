@@ -1,17 +1,17 @@
 import { HistoryTable } from "@/components/history/HistoryTable";
-import { useProject } from "@/providers/ProjectProvider";
 import React, { type FC } from "react";
 import { Outlet } from "react-router-dom";
 import { ETaskViewPages } from "./TaskViewPage";
+import { useProjectView } from "@/hooks/useProjectView";
 
 interface HistoryPageProps {}
 
 export const HistoryPage: FC<HistoryPageProps> = ({}) => {
-   const { isLoading, isError } = useProject();
+   const { isSuccessFetch: isSuccess } = useProjectView();
 
    return (
       <>
-         {!(isLoading || isError) && <HistoryTable />}
+         {isSuccess && <HistoryTable />}
          <Outlet context={{ currentPage: ETaskViewPages.history }} />
       </>
    );

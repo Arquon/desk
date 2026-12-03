@@ -1,6 +1,5 @@
 import React, { type MouseEvent, type FC } from "react";
 import { Button } from "../ui/Button";
-import { toastError } from "@/utils/functions";
 import { useModal } from "@/providers/ModalProvider";
 
 interface DeleteModalProps {
@@ -12,11 +11,7 @@ export const DeleteModal: FC<DeleteModalProps> = ({ text, onDelete }) => {
    const { close } = useModal();
 
    const onDeleteHandler = async (): Promise<void> => {
-      try {
-         await onDelete();
-      } catch (error) {
-         toastError(error);
-      }
+      await onDelete();
    };
 
    const closeHandler = (event: MouseEvent<HTMLDivElement>): void => {

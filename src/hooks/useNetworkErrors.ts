@@ -1,5 +1,5 @@
 import { type ValidationErrors } from "@/types/validator/errorTypes";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "react-toastify";
 
 interface UseFormReturnType<T> {
@@ -9,6 +9,12 @@ interface UseFormReturnType<T> {
 
 export function useNetworkErrors<T>(data?: T): UseFormReturnType<T> {
    const [networkErrors, setNetworkErrors] = useState<ValidationErrors<T>>({});
+   const [prevData, setPrevData] = useState<T | undefined>(data);
+
+   if (prevData !== data) {
+      setPrevData(data);
+      setNetworkErrors({});
+   }
 
    const networkErrorHandler = (error: unknown): void => {
       if (typeof error === "object" && error !== null) {
@@ -21,10 +27,6 @@ export function useNetworkErrors<T>(data?: T): UseFormReturnType<T> {
          toast.error(error, { autoClose: 5000 });
       }
    };
-
-   useEffect(() => {
-      setNetworkErrors({});
-   }, [data]);
 
    return { networkErrors, networkErrorHandler };
 }
