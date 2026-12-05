@@ -16,7 +16,7 @@ const isProd = process.env.NODE_ENV === "production";
 
 const imagesFileName = "img/[name][ext]";
 const fontsFileName = "fonts/[name][ext]";
-const cssFileName = "css/[name].css";
+const cssFileName = isProd ? "css/[name].[contenthash:8].css" : "css/[name].css";
 const dotenvPath = isDev ? "./.env.development" : "./.env.production";
 
 const plugins = [
@@ -115,7 +115,7 @@ const config: IAppConfiguration = {
       index: "./src/index.tsx",
    },
    output: {
-      filename: "js/[name].js",
+      filename: isProd ? "js/[name].[contenthash:8].js" : "js/[name].js",
       path: path.resolve(__dirname, "dist"),
       clean: true,
       publicPath: "/",
@@ -136,16 +136,10 @@ const config: IAppConfiguration = {
          {
             test: /\.css$/i,
             use: cssLoaders(),
-            generator: {
-               filename: cssFileName,
-            },
          },
          {
             test: /\.scss$/i,
             use: cssLoaders(true),
-            generator: {
-               filename: cssFileName,
-            },
          },
          {
             test: /\.(png|svg|jpg|jpeg|gif)$/i,
@@ -162,7 +156,7 @@ const config: IAppConfiguration = {
             },
          },
          {
-            test: /\.[jt]s?/,
+            test: /\.[jt]sx?$/,
             loader: "ts-loader",
             options: {
                transpileOnly: isProd,
