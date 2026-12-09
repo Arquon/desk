@@ -6,15 +6,12 @@ const usersEndPoint = "users/";
 
 const userApi = api.injectEndpoints({
    endpoints: (build) => ({
-      fetchUserData: build.query<IUserData, void>({
+      fetchUserData: build.query<IUserData | null, void>({
          queryFn: async (_arg, _api, _extra, baseQuery) => {
             const { localId } = localStorageService.getCredentials();
             if (!localId) {
                return {
-                  error: {
-                     status: 401,
-                     data: { error: "Unauthorized" },
-                  },
+                  data: null,
                };
             }
 

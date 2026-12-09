@@ -99,7 +99,7 @@ export const ProjectButtons: FC<ProjectButtonsProps> = ({
                         <ProjectForm
                            buttonText="Обновить проект"
                            onSubmit={onUpdateSubmit}
-                           initialData={currentProject}
+                           serverData={currentProject}
                            isSubmitting={isLoadingUpdateProject}
                         />
                      </MediumModal>

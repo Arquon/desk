@@ -18,10 +18,10 @@ export function useNetworkErrors<T>(data?: T): UseFormReturnType<T> {
 
    const networkErrorHandler = (error: unknown): void => {
       if (typeof error === "object" && error !== null) {
-         const netWorkError: ValidationErrors<T> = error;
+         const networkError: ValidationErrors<T> = error;
          setNetworkErrors((prevErrors) => ({
             ...prevErrors,
-            ...netWorkError,
+            ...networkError,
          }));
       } else if (typeof error === "string") {
          toast.error(error, { autoClose: 5000 });

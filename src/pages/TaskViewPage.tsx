@@ -161,8 +161,9 @@ export const TaskViewPage: FC<TaskViewPageProps> = ({ taskId }) => {
                </div>
                <TaskForm
                   onSubmit={onSubmitHandler}
-                  initialData={currentTask}
+                  serverData={currentTask}
                   buttonText={isTasksPage ? "Обновить задачу" : "Вернуть задачу"}
+                  isSubmitting={isLoadingEditTask}
                   readOnly={isHistoryPage}
                />
             </MediumModal>

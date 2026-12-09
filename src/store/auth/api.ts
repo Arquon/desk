@@ -20,8 +20,10 @@ const authApi = api.injectEndpoints({
             isAuth: true,
          },
          onQueryStarted: async (_arg, { queryFulfilled }) => {
-            const { data } = await queryFulfilled;
-            localStorageService.setCredentials(data);
+            try {
+               const { data } = await queryFulfilled;
+               localStorageService.setCredentials(data);
+            } catch {}
          },
       }),
       signIn: builder.mutation<IAuthResponse, IAuthData>({
@@ -38,8 +40,10 @@ const authApi = api.injectEndpoints({
             isAuth: true,
          },
          onQueryStarted: async (_arg, { queryFulfilled }) => {
-            const { data } = await queryFulfilled;
-            localStorageService.setCredentials(data);
+            try {
+               const { data } = await queryFulfilled;
+               localStorageService.setCredentials(data);
+            } catch {}
          },
       }),
    }),

@@ -1,8 +1,7 @@
 import { useForm } from "@/hooks/useForm";
 import { useNetworkErrors } from "@/hooks/useNetworkErrors";
 import { type ITaskFormState } from "@/types/ITask";
-import { type TValidator } from "@/utils/validator/validator";
-import React, { type FormEvent, type FC, type PropsWithChildren, useState } from "react";
+import React, { type FormEvent, type FC, type PropsWithChildren } from "react";
 import { TextField } from "../ui/form/TextField";
 import { DateField } from "../ui/form/DateField";
 import { SelectField } from "../ui/form/SelectField";
@@ -11,8 +10,9 @@ import { TextareaField } from "../ui/form/TextareaField";
 import { CheckBoxField } from "../ui/form/CheckBoxField";
 import { type ITaskStatus } from "@/types/ITaskStatus";
 import { useProjectView } from "@/hooks/useProjectView";
+import { z } from "zod";
 
-const defaultData: ITaskFormState = {
+const initialData: ITaskFormState = {
    startAt: null,
    endAt: null,
    title: "",
@@ -21,13 +21,14 @@ const defaultData: ITaskFormState = {
    isImportant: false,
 };
 
-const validatorConfig: TValidator<ITaskFormState> = {
-   title: {
-      isRequired: {
-         message: "Укажите название задачи",
-      },
-   },
-};
+const taskSchema = z.object({
+   title: z.string().nonempty("Укажите название задачи"),
+   startAt: z.number().nullable(),
+   endAt: z.number().nullable(),
+   description: z.string(),
+   statusId: z.string(),
+   isImportant: z.boolean(),
+});
 
 function getDefaultStatusId(statuses: ITaskStatus[]): string {
    const { id } = statuses.reduce(
@@ -44,35 +45,39 @@ function getDefaultStatusId(statuses: ITaskStatus[]): string {
 }
 
 interface TaskFormProps {
-   initialData?: ITaskFormState;
+   serverData?: ITaskFormState;
    onSubmit: (data: ITaskFormState) => Promise<void>;
+   isSubmitting: boolean;
    buttonText: string;
    readOnly?: boolean;
 }
 
-export const TaskForm: FC<PropsWithChildren<TaskFormProps>> = ({ initialData, buttonText, readOnly, onSubmit }) => {
+export const TaskForm: FC<PropsWithChildren<TaskFormProps>> = ({
+   serverData,
+   buttonText,
+   readOnly,
+   isSubmitting,
+   onSubmit,
+}) => {
    const { statuses } = useProjectView();
 
    const { data, changeHandler, errors } = useForm({
-      initialData: initialData ?? { ...defaultData, statusId: getDefaultStatusId(statuses) },
-      validatorConfig,
+      initialData: { ...initialData, statusId: getDefaultStatusId(statuses) },
+      serverData,
+      schema: taskSchema,
    });
    const { networkErrors, networkErrorHandler } = useNetworkErrors(data);
-   const [isSubmitting, setIsSubmitting] = useState(false);
 
    const onSubmitHandler = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
       event.preventDefault();
-      setIsSubmitting(true);
       try {
          await onSubmit(data);
       } catch (error) {
          networkErrorHandler(error);
-      } finally {
-         setIsSubmitting(false);
       }
    };
 
-   const isError = Object.keys(errors).length !== 0 || Object.keys(networkErrors).length !== 0;
+   const isError = !!errors || Object.keys(networkErrors).length !== 0;
 
    return (
       <form onSubmit={onSubmitHandler}>
@@ -82,7 +87,7 @@ export const TaskForm: FC<PropsWithChildren<TaskFormProps>> = ({ initialData, bu
             onChange={(title) => {
                changeHandler({ title });
             }}
-            error={errors.title ?? networkErrors.title}
+            error={errors?.fieldErrors.title?.join(", ") ?? networkErrors.title}
             readOnly={readOnly}
          />
          <TextareaField
@@ -91,7 +96,7 @@ export const TaskForm: FC<PropsWithChildren<TaskFormProps>> = ({ initialData, bu
             onChange={(description) => {
                changeHandler({ description });
             }}
-            error={errors.description ?? networkErrors.description}
+            error={errors?.fieldErrors.description?.join(", ") ?? networkErrors.description}
             readOnly={readOnly}
          />
          <SelectField

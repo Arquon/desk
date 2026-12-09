@@ -41,10 +41,6 @@ export enum EStatusesBasicRoutePaths {
    projectStatuses = "/projects/:projectId/statuses",
 }
 
-export enum ENotesBasicRoutePaths {
-   projectNotes = "/projects/:projectId/notes",
-}
-
 export enum EDefaultModalRoutePaths {
    login = "/login",
 }
@@ -125,10 +121,6 @@ const defaultRoutes: RouteObject[] = [
                {
                   element: <StatusesPage />,
                   path: EStatusesBasicRoutePaths.projectStatuses,
-               },
-               {
-                  element: null,
-                  path: ENotesBasicRoutePaths.projectNotes,
                },
             ],
          },

@@ -66,7 +66,7 @@ export const TaskCreatePage = ({}: TaskCreatePageProps) => {
          <ModalProvider close={onBackgroundClickHandler}>
             <MediumModal>
                <Heading>Создание задачи</Heading>
-               <TaskForm onSubmit={onSubmitHandler} buttonText="Добавить задачу" />
+               <TaskForm onSubmit={onSubmitHandler} buttonText="Добавить задачу" isSubmitting={isLoadingCreateTask} />
             </MediumModal>
          </ModalProvider>
          {isLoadingCreateTask && (

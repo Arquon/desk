@@ -1,34 +1,55 @@
-import { useMemo, useState } from "react";
-import validator, { type TValidator } from "@/utils/validator/validator";
-import { type ValidationErrors } from "@/types/validator/errorTypes";
+import { useCallback, useMemo, useState } from "react";
+import { z } from "zod";
+
+type FormErrors<T extends object> = ReturnType<typeof z.flattenError<z.infer<z.ZodType<T>>>> | undefined;
 
 interface UseFormParams<T extends object> {
    initialData: T;
-   validatorConfig: Partial<TValidator<T>>;
+   serverData?: T;
+   schema: z.ZodType<T>;
 }
 
-interface UseFormReturnType<T> {
+interface UseFormReturnType<T extends object> {
    data: T;
    changeHandler: (partialData: Partial<T>) => void;
-   errors: ValidationErrors<T>;
-   validate: () => boolean;
+   errors: FormErrors<T>;
+   validate: (data: T) => FormErrors<T>;
 }
 
-export function useForm<T extends object>({ initialData, validatorConfig }: UseFormParams<T>): UseFormReturnType<T> {
-   const [data, setData] = useState(initialData);
+export function useForm<T extends object>({ initialData, serverData, schema }: UseFormParams<T>): UseFormReturnType<T> {
+   const [formData, setFormData] = useState<Partial<T>>({});
+   const [isShowErrors, setIsShowErrors] = useState(false);
+
+   const data = useMemo(
+      () => ({
+         ...initialData,
+         ...serverData,
+         ...formData,
+      }),
+      [initialData, serverData, formData]
+   );
 
    const changeHandler = (partialData: Partial<T>): void => {
-      setData((prevData) => ({ ...prevData, ...partialData }));
+      setFormData((prevData) => ({ ...prevData, ...partialData }));
    };
 
-   const computedErrors = useMemo(() => {
-      if (!validatorConfig) return {};
-      return validator(data, validatorConfig);
-   }, [data, validatorConfig]);
+   const validate = useCallback(
+      (dataToValidate: T) => {
+         const res = schema.safeParse(dataToValidate);
 
-   const validate = (): boolean => {
-      return Object.keys(computedErrors).length === 0;
-   };
+         if (res.success) return undefined;
 
-   return { data, changeHandler, errors: computedErrors, validate };
+         setIsShowErrors(true);
+         return z.flattenError(res.error);
+      },
+      [schema]
+   );
+
+   const errors = useMemo(() => {
+      if (!isShowErrors) return undefined;
+
+      return validate(data);
+   }, [isShowErrors, data, validate]);
+
+   return { data, changeHandler, errors, validate };
 }

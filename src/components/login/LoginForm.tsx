@@ -1,5 +1,3 @@
-import { useForm } from "@/hooks/useForm";
-import { type TValidator } from "@/utils/validator/validator";
 import React, { type FormEvent, type FC } from "react";
 import { TextField } from "../ui/form/TextField";
 import { useNetworkErrors } from "@/hooks/useNetworkErrors";
@@ -8,46 +6,46 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { Button } from "../ui/Button";
 import { useSignInMutation } from "@/store/auth/api";
 import { authNetworkErrorsHandler } from "@/utils/networkErrorHandlers";
+import { z } from "zod";
+import { useForm } from "@/hooks/useForm";
+import { ModalProvider } from "@/providers/ModalProvider";
+import { LightSpinner } from "../ui/Spinner";
 
 interface LoginFormProps {}
 
-interface LoginFormState {
-   email: string;
-   password: string;
-}
+const loginSchema = z.object({
+   email: z.email("Некорректный email"),
+   password: z.string().nonempty("Введите пароль"),
+});
 
-const initialData: LoginFormState = {
+type LoginFormType = z.infer<typeof loginSchema>;
+
+const initialData: LoginFormType = {
    email: "",
    password: "",
 };
 
-const validatorConfig: TValidator<LoginFormState> = {
-   email: {
-      isRequired: {
-         message: "Введите email",
-      },
-   },
-   password: {
-      isRequired: {
-         message: "Введите пароль",
-      },
-   },
-};
-
 export const LoginForm: FC<LoginFormProps> = ({}) => {
-   const { data, changeHandler: onChangeHandler, errors } = useForm({ initialData, validatorConfig });
-   const { networkErrors, networkErrorHandler } = useNetworkErrors(data);
+   const { data: loginData, changeHandler, errors, validate } = useForm({ initialData, schema: loginSchema });
+
+   const { networkErrors, networkErrorHandler } = useNetworkErrors(loginData);
+
    const locationBackground = useLocationBackground();
    const navigate = useNavigate();
    const location = useLocation();
 
-   const [login] = useSignInMutation();
+   const [login, { isLoading }] = useSignInMutation();
 
    const onSubmitHandler = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
       event.preventDefault();
 
+      const validatedErrors = validate(loginData);
+      if (validatedErrors) {
+         return;
+      }
+
       try {
-         await login(data).unwrap();
+         await login(loginData).unwrap();
          const locationFrom: Location | undefined = location.state?.from;
          navigate(locationFrom ?? locationBackground ?? "/");
       } catch (error) {
@@ -56,24 +54,31 @@ export const LoginForm: FC<LoginFormProps> = ({}) => {
       }
    };
 
-   const isError = Object.keys(errors).length !== 0 || Object.keys(networkErrors).length !== 0;
+   const isError = !!errors || Object.keys(networkErrors).length !== 0;
 
    return (
-      <form onSubmit={onSubmitHandler}>
-         <TextField
-            label="Электронная почта"
-            value={data.email}
-            onChange={(email) => onChangeHandler({ email })}
-            error={errors.email ?? networkErrors.email}
-         />
-         <TextField
-            label="Пароль"
-            type="password"
-            value={data.password}
-            onChange={(password) => onChangeHandler({ password })}
-            error={errors.password ?? networkErrors.password}
-         />
-         <Button disabled={isError}>Войти</Button>
-      </form>
+      <>
+         <form onSubmit={onSubmitHandler}>
+            <TextField
+               label="Электронная почта"
+               value={loginData.email}
+               onChange={(email) => changeHandler({ email })}
+               error={errors?.fieldErrors.email?.join(", ") ?? networkErrors.email}
+            />
+            <TextField
+               label="Пароль"
+               type="password"
+               value={loginData.password}
+               onChange={(password) => changeHandler({ password })}
+               error={errors?.fieldErrors.password?.join(", ") ?? networkErrors.password}
+            />
+            <Button disabled={isError || isLoading}>Войти</Button>
+         </form>
+         {isLoading && (
+            <ModalProvider>
+               <LightSpinner />
+            </ModalProvider>
+         )}
+      </>
    );
 };

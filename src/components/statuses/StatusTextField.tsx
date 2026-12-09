@@ -77,7 +77,6 @@ export const StatusTextField: FC<StatusTextFieldProps> = ({
    };
 
    const onDeleteHandler = () => {
-      console.log("onDeleteHandler");
       setIsEditing(false);
       deleteStatus();
    };
