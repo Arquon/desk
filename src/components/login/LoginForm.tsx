@@ -46,6 +46,7 @@ export const LoginForm: FC<LoginFormProps> = ({}) => {
 
       try {
          await login(loginData).unwrap();
+         console.log("after login");
          const locationFrom: Location | undefined = location.state?.from;
          navigate(locationFrom ?? locationBackground ?? "/");
       } catch (error) {

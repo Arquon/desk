@@ -1,7 +1,7 @@
-import { useFetchUserDataQuery } from "@/store/user/api";
+import { useFetchUserDataQueryState } from "@/store/user/api";
 
 export function useSafetyUserId() {
-   const { data } = useFetchUserDataQuery();
+   const { data } = useFetchUserDataQueryState();
 
    if (!data?.id) throw new Error("useSafetyUserId должен использоваться внутри авторизованных маршрутов");
 

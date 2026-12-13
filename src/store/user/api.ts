@@ -11,7 +11,10 @@ const userApi = api.injectEndpoints({
             const { localId } = localStorageService.getCredentials();
             if (!localId) {
                return {
-                  data: null,
+                  error: {
+                     status: 401,
+                     data: { error: "Unauthorized" },
+                  },
                };
             }
 
@@ -39,3 +42,4 @@ const userApi = api.injectEndpoints({
 });
 
 export const { useFetchUserDataQuery, useCreateUserMutation } = userApi;
+export const useFetchUserDataQueryState = userApi.endpoints.fetchUserData.useQueryState;

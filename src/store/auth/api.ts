@@ -35,14 +35,14 @@ const authApi = api.injectEndpoints({
                returnSecureToken: true,
             },
          }),
-         invalidatesTags: ["User"],
          extraOptions: {
             isAuth: true,
          },
-         onQueryStarted: async (_arg, { queryFulfilled }) => {
+         onQueryStarted: async (arg, { dispatch, queryFulfilled }) => {
             try {
                const { data } = await queryFulfilled;
                localStorageService.setCredentials(data);
+               dispatch(api.util.invalidateTags(["User"]));
             } catch {}
          },
       }),

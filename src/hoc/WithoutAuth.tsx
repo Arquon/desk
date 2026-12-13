@@ -1,4 +1,4 @@
-import { useFetchUserDataQuery } from "@/store/user/api";
+import { useFetchUserDataQueryState } from "@/store/user/api";
 import React, { type ReactNode } from "react";
 import { Navigate } from "react-router-dom";
 
@@ -8,7 +8,7 @@ interface WithoutAuthProps {
 }
 
 export const WithoutAuth = ({ children, to = "/" }: WithoutAuthProps) => {
-   const { data, isLoading } = useFetchUserDataQuery();
+   const { data, isLoading } = useFetchUserDataQueryState();
 
    if (isLoading) return null;
    if (data) return <Navigate to={to} replace />;

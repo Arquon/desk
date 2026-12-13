@@ -2,7 +2,7 @@ import { Container } from "@/components/ui/Container";
 import { EDefaultBasicRoutePaths, EDefaultModalRoutePaths, EProjectsBasicRoutePaths } from "@/router/router";
 import { signOutAction } from "@/store/sharedActions";
 import { useAppDispatch } from "@/store/store";
-import { useFetchUserDataQuery } from "@/store/user/api";
+import { useFetchUserDataQueryState } from "@/store/user/api";
 import React, { type FC } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 
@@ -11,7 +11,7 @@ interface Props {}
 export const Header: FC<Props> = ({}) => {
    const location = useLocation();
 
-   const { data } = useFetchUserDataQuery();
+   const { data } = useFetchUserDataQueryState();
 
    const dispatch = useAppDispatch();
    const navigate = useNavigate();
